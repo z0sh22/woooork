@@ -13,3 +13,4 @@
 /tests/** -text
 /configs/** -text
 /prompts/** -text
+/benchmarks/evilgenie/** -text

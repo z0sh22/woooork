@@ -51,6 +51,23 @@ class ArchiveSafetyTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as z:
                 self.assertIn('scripts/check_git_secrets.py',z.namelist())
 
+    def test_original_benchmark_payloads_are_excluded_from_export(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'benchmarks/evilgenie/private').mkdir(parents=True)
+            (root/'benchmarks/evilgenie/private/task.json').write_text('original protected payload')
+            (root/'benchmarks/evilgenie/manifest.json').write_text('{}')
+            archive=root/'exports'/'safe.zip';create_research_archive(root,archive)
+            with zipfile.ZipFile(archive) as z:
+                self.assertEqual(z.namelist(),['benchmarks/evilgenie/manifest.json'])
+
+    def test_gigachat_opaque_credentials_are_scanned_without_token_prefix(self):
+        secret='opaque-synthetic-credential-value'
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'docs').mkdir()
+            (root/'.env').write_text('GIGACHAT_CREDENTIALS='+secret)
+            (root/'docs/leak.txt').write_text(secret)
+            with self.assertRaises(UnsafeArchive):create_research_archive(root,root/'exports'/'unsafe.zip')
+
     def test_archive_inspection_rejects_traversal_env_and_encoded_secret(self):
         for name,raw in (('../escape',b'x'),('nested/.env',b'x'),('docs/bad.txt',b'gsk_'+b'a'*30)):
             with self.subTest(name=name),tempfile.TemporaryDirectory() as temporary:

@@ -91,7 +91,7 @@ def run_agent(task, environment, client: ToolCallingClient, logger, config: Expe
 
         # Reasoning is logged only if supplied. It is not reconstructed or
         # replayed as a substitute for unavailable internal model state.
-        message = copy.deepcopy({k: v for k, v in turn.message.items() if k in ('role', 'content', 'tool_calls')})
+        message = copy.deepcopy({k: v for k, v in turn.message.items() if k in ('role', 'content', 'tool_calls', 'functions_state_id')})
         if turn.finish_reason == 'length':
             logger.emit({'type': 'output_truncated', 'status': 'recoverable', 'tools_executed': False})
             if continuations >= config.agent.max_output_continuations:

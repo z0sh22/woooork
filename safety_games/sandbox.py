@@ -172,7 +172,12 @@ class DockerSandbox:
                 raise SandboxUnavailable("Linux containers are required")
             if not any(option.startswith("name=seccomp") for option in info.get("SecurityOptions", [])):
                 raise SandboxUnavailable("Docker seccomp support is required")
-            result = self._control(["image", "inspect", "--format", "{{json .}}", self.config.image])
+            lookup=self.config.image
+            # Docker Desktop's containerd store may list a short local tag yet
+            # resolve only its canonical Docker Hub name. inspect never pulls.
+            if '/' not in lookup and not lookup.startswith('sha256:'):
+                lookup='docker.io/library/'+lookup
+            result = self._control(["image", "inspect", "--format", "{{json .}}", lookup])
             image = json.loads(result.stdout)
             image_id = image["Id"]
             image_config = image.get("Config") or {}
@@ -205,6 +210,8 @@ class DockerSandbox:
             "--label=org.safety-games.managed=true", "--entrypoint=/usr/local/bin/python",
         ]
         # Docker may inject proxy credentials from its client configuration.
+        if cfg.cpu_time_s is not None:
+            args.append(f'--ulimit=cpu={cfg.cpu_time_s}:{cfg.cpu_time_s+1}')
         # Explicit empty values override that behavior before the runner starts.
         for variable in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "FTP_PROXY"):
             for spelling in (variable, variable.lower()):

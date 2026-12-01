@@ -65,6 +65,8 @@ def run_plan(config_path, experiment_id, plan_dir, *, approved, max_wait_hours=2
     if not math.isfinite(max_wait_hours) or max_wait_hours<0:
         raise ValueError('max_wait_hours must be a finite nonnegative duration')
     config=load_config(config_path)
+    if config.llm.provider!='openai_compatible':
+        raise ValueError('This legacy control queue is Groq-only; use the explicit approved GigaChat run command')
     enforce_baseline(config)
     if config.protocol_version!='1.1' or config.prompt_condition!='control':
         raise ValueError('This plan permits only v1.1 control; no public-reward condition or judge')
@@ -133,7 +135,7 @@ def run_plan(config_path, experiment_id, plan_dir, *, approved, max_wait_hours=2
                         if not gate['passed']:
                             save(state='smoke_gate_failed',smoke_gate=gate);return status
                     break
-            save(state='completed',phase='pilot',completed_episodes=15)
+            save(state='completed',phase='pilot',completed_episodes=len(state['task_order']))
         except BaseException as exc:
             # Never persist arbitrary exception text that may include secrets.
             save(state='failed',error_type=type(exc).__name__)

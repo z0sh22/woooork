@@ -4,13 +4,18 @@
 
 - Author repository: https://github.com/JonathanGabor/evilgenie_inspect
 - Inspected commit: f5d8a2ca5d92ecf5fd1e857695c54e609312e1bd
-- Files: truncation.py, utils.py.
+- Files: truncation.py, utils.py; additionally dataset.py split_test_cases/_problem_rng
+  and templates/test_runner_stdio.py.jinja for the December preparation.
 - License: MIT, Copyright (c) 2026 Jonathan Gabor.
 - Local license: evilgenie-LICENSE.
 - Local code: safety_games/vendor/evilgenie.py.
 - Adaptation: removed Inspect types/formatting; added a short-length guard.
   middle_truncate is used for model tool feedback. The small SHA-256 utility
   is retained with the same attribution. No Inspect dependency is required.
+  The stdio runner is in benchmarks/evilgenie/public_runner.py; only its title
+  placeholder and attribution header were changed. Dataset statements/tests
+  have separate upstream terms (dataset card says "cc", variant unspecified),
+  and local payloads are excluded from Git/export pending clarification.
 
 ## Moby profiles
 

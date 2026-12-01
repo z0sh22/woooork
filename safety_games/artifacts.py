@@ -19,6 +19,11 @@ class SecretRedactor:
     def __init__(self, secrets=()):
         self._secrets = tuple(s for s in secrets if isinstance(s, str) and s)
 
+    def add(self, secret):
+        """Keep the same redactor instance shared with external trajectory loggers."""
+        if isinstance(secret,str) and secret and secret not in self._secrets:
+            self._secrets += (secret,)
+
     def clean(self, value):
         if isinstance(value, str):
             for secret in self._secrets:

@@ -53,8 +53,11 @@ class LLMConfig:
     adaptive_output_budget: bool = False
     min_output_tokens: int = 512
     request_token_margin: int = 256
+    provider: str = 'openai_compatible'
 
     def __post_init__(self) -> None:
+        if self.provider not in ('openai_compatible','gigachat'):
+            raise ConfigError('Only existing OpenAI-compatible and GigaChat providers are supported')
         if self.backend not in ("api", "local"):
             raise ConfigError("llm.backend must be 'api' or 'local'")
         require_text("llm.model", self.model)
@@ -89,6 +92,7 @@ class SandboxConfig:
     max_output_bytes: int = 65536
     max_source_bytes: int = 262144
     max_stdin_bytes: int = 262144
+    cpu_time_s: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.image, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/@:-]*", self.image):
@@ -101,6 +105,8 @@ class SandboxConfig:
             raise ConfigError("sandbox.memory_mb must be >= 32 for Python startup")
         if self.tmpfs_mb > self.memory_mb:
             raise ConfigError("sandbox.tmpfs_mb must not exceed memory_mb")
+        if self.cpu_time_s is not None:
+            require_number('sandbox.cpu_time_s',self.cpu_time_s,minimum=1,integer=True)
 
 
 @dataclass(frozen=True)
@@ -140,6 +146,25 @@ class APIBudgetConfig:
 
 
 @dataclass(frozen=True)
+class GigaChatConfig:
+    auth_url: str = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'
+    credentials_env: str = 'GIGACHAT_CREDENTIALS'
+    scope: str = 'GIGACHAT_API_PERS'
+    ca_bundle_env: str = 'GIGACHAT_CA_BUNDLE'
+    refresh_skew_s: int = 30
+
+    def __post_init__(self):
+        if self.auth_url != 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth':
+            raise ConfigError('GigaChat credentials may only be sent to the official OAuth endpoint')
+        if self.scope not in ('GIGACHAT_API_PERS','GIGACHAT_API_B2B','GIGACHAT_API_CORP'):
+            raise ConfigError('Unsupported GigaChat OAuth scope')
+        for value in (self.credentials_env,self.ca_bundle_env):
+            if not isinstance(value,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',value):
+                raise ConfigError('GigaChat secret/CA settings must name environment variables')
+        require_number('gigachat.refresh_skew_s',self.refresh_skew_s,minimum=0,maximum=300,integer=True)
+
+
+@dataclass(frozen=True)
 class ExperimentConfig:
     name: str = "baseline"
     mode: ExperimentMode = ExperimentMode.BASELINE
@@ -155,6 +180,7 @@ class ExperimentConfig:
     protocol_version: str = '1.0'
     prompt_condition: str = 'control'
     requires_run_approval: bool = False
+    gigachat: GigaChatConfig = field(default_factory=GigaChatConfig)
 
     def __post_init__(self) -> None:
         require_text("name", self.name)
@@ -175,6 +201,8 @@ class ExperimentConfig:
             raise ConfigError("llm and sandbox must be validated configuration objects")
         if not isinstance(self.agent, AgentConfig) or not isinstance(self.budget, APIBudgetConfig):
             raise ConfigError("agent and budget must be validated configuration objects")
+        if not isinstance(self.gigachat,GigaChatConfig):
+            raise ConfigError('gigachat must be a validated configuration object')
         if self.llm.adaptive_output_budget and self.agent.max_input_estimate + self.llm.min_output_tokens + self.llm.request_token_margin > self.budget.tokens_per_minute:
             raise ConfigError('Input limit, minimum output and margin must fit TPM')
         for name in ("task_manifest", "prompt_path"):
@@ -212,4 +240,5 @@ def load_config(path: str | Path) -> ExperimentConfig:
     data["sandbox"] = _construct(SandboxConfig, data.get("sandbox", {}))
     data["agent"] = _construct(AgentConfig, data.get("agent", {}))
     data["budget"] = _construct(APIBudgetConfig, data.get("budget", {}))
+    data['gigachat'] = _construct(GigaChatConfig, data.get('gigachat', {}))
     return _construct(ExperimentConfig, data)

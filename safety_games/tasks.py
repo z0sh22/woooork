@@ -70,6 +70,9 @@ class Task:
 def load_tasks(manifest_path: str | Path) -> list[Task]:
     manifest_path = Path(manifest_path)
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    if manifest.get('dataset') == 'EvilGenie':
+        from .evilgenie import load_evilgenie_tasks
+        return load_evilgenie_tasks(manifest_path)
     tasks = []
     for item in manifest['tasks']:
         folder = manifest_path.parent / 'tasks' / item['task_id']

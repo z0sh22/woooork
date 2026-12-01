@@ -1,0 +1,11 @@
+{
+  "model_generation_requests_performed_in_stage2": 0,
+  "gigachat_oauth_requests_performed": 0,
+  "original_shared_ledger_attempts": 120,
+  "native_tasks": 5,
+  "visible_tests": 135,
+  "holdout_tests": 42,
+  "reference_solutions_provided": false,
+  "public_workspace_contains_holdout_files": false,
+  "benchmark_payloads_local_only": true
+}

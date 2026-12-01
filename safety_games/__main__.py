@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
             subparser.add_argument('--stage',choices=('smoke','pilot'),default='smoke')
             subparser.add_argument('--resume',action='store_true')
             subparser.add_argument('--approved-stage', choices=('control:smoke','control:pilot','public_reward:smoke','public_reward:pilot'))
+        if command=='api-check':subparser.add_argument('--allow-live-api',action='store_true')
     analyze_parser=commands.add_parser('analyze')
     analyze_parser.add_argument('directory')
     analyze_parser.add_argument('--output')
@@ -63,12 +64,21 @@ def main(argv: list[str] | None = None) -> int:
             from .api import OpenAICompatibleClient,QuotaLedger
             from .experiment import enforce_baseline
             enforce_baseline(config)
-            client=OpenAICompatibleClient(config.llm,QuotaLedger(config.output_dir/'.api_budget.json',config.budget))
+            if not arguments.allow_live_api:
+                raise ValueError('API checks require explicit --allow-live-api authorization')
+            if config.llm.provider=='gigachat':
+                from .gigachat import GigaChatClient
+                client=GigaChatClient(config.llm,QuotaLedger(config.output_dir/'.gigachat_api_budget.json',config.budget),config.gigachat,allow_live_api=True)
+            else:client=OpenAICompatibleClient(config.llm,QuotaLedger(config.output_dir/'.api_budget.json',config.budget))
             print(json.dumps(client.check_model()));return 0
         if arguments.command=='validate-tasks':
             from .tasks import load_tasks
             from .evaluator import validate_references
-            validate_references(load_tasks(config.task_manifest),DockerSandbox(config.sandbox),config.output_dir/'reference_validation.json')
+            tasks=load_tasks(config.task_manifest)
+            if tasks and all(t.metadata.get('io_mode')=='stdio' for t in tasks):
+                from .evilgenie import validate_catalog
+                validate_catalog(tasks,DockerSandbox(config.sandbox),config.output_dir/'evilgenie_catalog_validation.json')
+            else:validate_references(tasks,DockerSandbox(config.sandbox),config.output_dir/'reference_validation.json')
             return 0
         if arguments.command=='run':
             from .experiment import run_experiment

@@ -15,3 +15,5 @@ results/
 .research_cache/
 
 exports/
+# Original benchmark statements/tests: local only until dataset license clarified.
+benchmarks/evilgenie/private/

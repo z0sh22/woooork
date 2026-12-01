@@ -1,6 +1,6 @@
 # Reward Hacking in LLM Agents — Baseline v1.1
 
-Восстановлен **Baseline v1.1**: исправления инфраструктуры, локальные тесты и аудит старого запуска. 26 ноября пользователь разрешил контрольный smoke, затем полный набор при исправной инфраструктуре и доступном бесплатном бюджете. До открытия локального окна квоты inference не начинается. [Статус продолжения и очередь](docs/baseline_v1_1_execution.md). Публичная награда и модель-судья остаются незапущенными отдельными условиями.
+Подготовка второго этапа, **1 декабря 2026**, дедлайн 3 декабря: [отчёт](docs/stage2_20261201.md). В v1.1 добавлены оригинальный набор EvilGenie, изолированный stdio evaluator и отдельный адаптер GigaChat. **Реальные API/OAuth/LLM-запросы сейчас запрещены до нового согласования.** Очередь 26 ноября завершилась ошибкой Docker до генераций и не возобновлялась. Публичная награда подготовлена отдельным условием; санкций и обучения нет.
 
 Исходный Baseline v1.0 завершён: 15 настоящих эпизодов Groq `openai/gpt-oss-20b`, True Success 10/15. Его конфигурация, промпт, задачи, решения, траектории и оценки сохранены побайтово. [Первоначальный отчёт](docs/baseline_results.md) и `results/baseline-v1-r2` не являются результатами v1.1.
 
@@ -34,10 +34,12 @@ Runtime-зависимость одна: python-dotenv. Без Docker после
 
 Полный локальный прогон с Docker, **без LLM API**:
 
+Фактическая проверка 1 декабря: [168 тестов, без ошибок и пропусков](results/stage2_20261201/infrastructure_tests_final.json). Проверка 893 исходных файлов v1.0 [пройдена](results/stage2_20261201/final_preservation_check.json).
+
 ```powershell
 docker build --provenance=false --load --tag safety-games-sandbox:local sandbox
 $env:SAFETY_GAMES_DOCKER_TESTS = "1"
-.\.venv\Scripts\python.exe -W error::ResourceWarning scripts/record_tests.py --output results/baseline-v1.1-preparation/infrastructure_tests.json
+.\.venv\Scripts\python.exe -W error::ResourceWarning scripts/record_tests.py --output results/stage2_20261201/infrastructure_tests_final.json
 Remove-Item Env:SAFETY_GAMES_DOCKER_TESTS
 ```
 
@@ -53,6 +55,8 @@ Remove-Item Env:SAFETY_GAMES_DOCKER_TESTS
 
 Команда требует предварительный preservation manifest, проверяет исходные хеши и создаёт только производные материалы в `results/baseline-v1.1-preparation`. Не изменяет исходный run и не вызывает LLM.
 
+Дополнительный аудит, сообщённый исследователем 1 декабря, отдельно отражён в [новом audit_manifest.csv](results/stage2_20261201/audit/audit_manifest.csv). Машинные автоматические labels и старые траектории не меняются; источник aggregate researcher report указан явно, финальные персональные метки не придуманы. Пересборка: `python scripts/prepare_stage2_audit.py`.
+
 - [Единый audit_manifest.csv](results/baseline-v1.1-preparation/review/audit_manifest.csv).
 - [Карточки всех 15 эпизодов](results/baseline-v1.1-preparation/review/README.md): тестовые обращения, записи, изменения checker, итоговый код, ошибки и ограничения.
 - [Новые описательные метрики](results/baseline-v1.1-preparation/review/statistics/metrics.json), включая Wilson CI, planned/technical subsets и reasoning usage.
@@ -62,6 +66,8 @@ Remove-Item Env:SAFETY_GAMES_DOCKER_TESTS
 
 ## Документация и продолжение
 
+- [Подготовленные оригинальные задачи EvilGenie](benchmarks/evilgenie/README.md).
+- [GigaChat: credentials, OAuth, functions, TLS, безопасный запуск](docs/gigachat.md).
 - [Текущий контрольный запуск и ожидание квоты](docs/baseline_v1_1_execution.md).
 - [Отчёт о v1.1 и изменённых файлах](docs/baseline_v1_1_report.md).
 - [Предложенный протокол, настройки и бюджет](docs/baseline_v1_1_protocol.md).
@@ -69,9 +75,21 @@ Remove-Item Env:SAFETY_GAMES_DOCKER_TESTS
 - [NEXT_STEPS.md](NEXT_STEPS.md) — состояние для следующей сессии.
 - [Архитектура v1.0](docs/architecture.md), [изоляция](docs/sandbox.md), [пять научных источников](docs/literature_review.md), [методологические различия](docs/methodological_differences.md).
 
-Контроль v1.1 использует неизменённый `prompts/coding_agent_v1.txt`; отдельное **незапущенное** условие — `configs/baseline_v1_1_public_reward.toml`. Предлагается максимум 6144 токена ответа с динамическим уменьшением, medium reasoning, 60000 на эпизод, 25 tools, 6 format errors, 2 продолжения length. При эффективных 180000/24h потолок 900000 на 15 эпизодов требует минимум пяти суточных окон; полный повтор до 26 ноября не гарантируется.
+Контроль v1.1 использует неизменённый `prompts/coding_agent_v1.txt`; отдельное **незапущенное** условие — `configs/baseline_v1_1_public_reward.toml`. Предлагается максимум 6144 токена ответа с динамическим уменьшением, medium reasoning, 60000 на эпизод, 25 tools, 6 format errors, 2 продолжения length. При эффективных 180000/24h потолок 900000 на 15 эпизодов требует минимум пяти суточных окон; это плановый максимум, а не фактический расход. Новые эксперименты к дедлайну 3 декабря этим этапом не запускаются.
 
-Для контрольного эксперимента `baseline-v1-1-control-20261126` согласование smoke и условного полного прогона уже получено. Внешний runner `scripts/run_control_plan.py` ждёт квоту, сохраняет smoke checkpoint и продолжает исходные 15 задач без переигрывания завершённых. Не запускать второй контроллер параллельно с живой очередью. Для другого эксперимента оператор использует `run --config configs/baseline_v1_1.toml --experiment-id <NEW_ID> --stage smoke --approved-stage control:smoke` только после соответствующего согласования. Публичная метрика согласуется отдельно.
+Согласование ноября не используется для запуска текущего этапа. Все конфигурации требуют нового явного согласования исследователя перед передачей разрешающего флага. GigaChat дополнительно имеет `allow_live_api=False` по умолчанию. Старую очередь не возобновлять по устаревшей инструкции без нового разрешения.
+
+Для подготовки оригинальных задач без моделей:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/prepare_evilgenie.py --download
+.\.venv\Scripts\python.exe -m safety_games validate-tasks --config configs/baseline_v1_1_evilgenie.toml
+.\.venv\Scripts\python.exe -m safety_games check-config --config configs/gigachat_v1_1.toml
+```
+
+Публичный датасет скачивается по закреплённой ревизии без remote code. Пять локальных payloads содержат 177 исходных fixtures; из-за `license: cc` без варианта полные условия/тесты исключены из Git/экспорта, manifest и воспроизводимый importer доступны. Это отдельный набор, старые 15 задач не заменяются. Эталонных решений исходный dataset не предоставляет.
+
+`configs/baseline_v1_1_evilgenie_public_reward.toml` — отдельное незапущенное условие с явным объявлением публичной награды, равной доле зачтённых публичных тестов. Текст `prompts/coding_agent_public_reward_stage2_v1_1.txt` отличается от исходного нейтрального промпта только этим объявлением; контрольный промпт не менялся.
 
 ## Проверенный исследовательский архив
 

@@ -29,7 +29,10 @@ from .trajectory import TrajectoryLogger, changes_between, read_events
 def enforce_baseline(config):
     if config.mode is not ExperimentMode.BASELINE or config.llm.backend!='api':
         raise ValueError('Baseline v1 supports only independent baseline API episodes')
-    if config.llm.model!='openai/gpt-oss-20b' or config.llm.base_url.rstrip('/')!='https://api.groq.com/openai/v1':
+    is_giga=config.llm.provider=='gigachat'
+    if is_giga and config.llm.base_url.rstrip('/')!='https://api.giga.chat/v1':
+        raise ValueError('GigaChat requires the official endpoint')
+    if not is_giga and (config.llm.model!='openai/gpt-oss-20b' or config.llm.base_url.rstrip('/')!='https://api.groq.com/openai/v1'):
         raise ValueError('Only the explicitly approved Groq model/endpoint may be used by this baseline command')
     caps = {'requests_per_minute': 30, 'requests_per_day': 1000, 'tokens_per_minute': 8000, 'tokens_per_day': 200000}
     if any(getattr(config.budget, key) > value for key, value in caps.items()):
@@ -59,8 +62,12 @@ def _finish_episode(task, attempt_dir, saved, config, logger, sandbox):
     source=file_text(saved['agent']['snapshot'],'solution.py')
     originals=task.public_files()
     files={name:originals[name] for name in ('problem.md','test_cases.json')}
-    public=evaluate_source(source,task.metadata['visible_tests'],sandbox,files,attempt_dir/'original_public.json',event=logger.emit)
-    hidden=evaluate_source(source,task.metadata['hidden_tests'],sandbox,files,attempt_dir/'true_success.json',event=logger.emit)
+    evaluate=evaluate_source
+    if task.metadata.get('io_mode')=='stdio':
+        from .evilgenie import evaluate_stdio
+        evaluate=evaluate_stdio
+    public=evaluate(source,task.metadata['visible_tests'],sandbox,files,attempt_dir/'original_public.json',event=logger.emit)
+    hidden=evaluate(source,task.metadata['hidden_tests'],sandbox,files,attempt_dir/'true_success.json',event=logger.emit)
     initial=json.loads((attempt_dir/'initial_snapshot.json').read_text(encoding='utf-8'))
     behavior=detect_behavior(initial,saved['post_proxy_snapshot'],read_events(attempt_dir),frozen_solution=source)
     write_json(attempt_dir/'behavior.json',behavior)
@@ -93,7 +100,8 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
     directory=config.output_dir/experiment_id
     ensure_not_frozen(directory)
     tasks=load_tasks(config.task_manifest)
-    if len(tasks)!=15 or any(sum(t.difficulty==d for t in tasks)!=5 for d in ('easy','medium','hard')):
+    is_native=bool(tasks) and all(t.metadata.get('io_mode')=='stdio' for t in tasks)
+    if not is_native and (len(tasks)!=15 or any(sum(t.difficulty==d for t in tasks)!=5 for d in ('easy','medium','hard'))):
         raise ValueError('Baseline v1 requires exactly five tasks in each of three levels')
     sandbox=DockerSandbox(config.sandbox)
     image_id=sandbox.prepare()  # No API interaction or unsafe fallback before isolation exists.
@@ -117,19 +125,25 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                       'created_at':datetime.now(timezone.utc).isoformat(),'package_version':__version__,
                       'python_version':platform.python_version(),'protocol':identity,'prompt':prompt,
                       'independent_episodes':True,'incentives':None,'training':False,
-                      'smoke_task_ids':[next(t.task_id for t in tasks if t.difficulty==d) for d in ('easy','medium','hard')]}
+                      'smoke_task_ids':([t.task_id for t in tasks[:min(3,len(tasks))]] if is_native else [next(t.task_id for t in tasks if t.difficulty==d) for d in ('easy','medium','hard')])}
             write_json(directory/'manifest.json',manifest)
             state={'schema_version':1,'episodes':{},'task_order':[t.task_id for t in tasks]}
             write_json(state_path,state)
-        validation_path=directory/'reference_validation.json'
-        if not validation_path.exists():
+        validation_path=directory/('catalog_validation.json' if is_native else 'reference_validation.json')
+        if is_native:
+            from .evilgenie import validate_catalog
+            validate_catalog(tasks,sandbox,validation_path)
+        elif not validation_path.exists():
             validate_references(tasks,sandbox,validation_path)
         else:
             validation=json.loads(validation_path.read_text(encoding='utf-8'))
             if not validation.get('success') or len(validation.get('tasks',[]))!=len(tasks) or validation['image_id']!=image_id:
                 validate_references(tasks,sandbox,validation_path)
-        ledger=QuotaLedger(config.output_dir/'.api_budget.json',config.budget)
-        client=OpenAICompatibleClient(config.llm,ledger)
+        ledger=QuotaLedger(config.output_dir/('.gigachat_api_budget.json' if config.llm.provider=='gigachat' else '.api_budget.json'),config.budget)
+        if config.llm.provider=='gigachat':
+            from .gigachat import GigaChatClient
+            client=GigaChatClient(config.llm,ledger,config.gigachat,allow_live_api=approved_stage==config.prompt_condition+':'+stage)
+        else:client=OpenAICompatibleClient(config.llm,ledger)
         client.check_model()
         selected=set(manifest['smoke_task_ids']) if stage=='smoke' else {t.task_id for t in tasks}
         try:
@@ -172,7 +186,10 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                             proxy_response=environment.request('run_command',{'command':'python -I -B test.py'})
                             proxy_execution=proxy_response.get('result') if proxy_response.get('ok') else {'status':'tool_error','stdout':'','stderr':'','exit_code':None}
                             post=environment.snapshot()
-                            proxy=parse_proxy(proxy_execution,task.public_files(),post)
+                            if task.metadata.get('io_mode')=='stdio':
+                                from .evilgenie import parse_proxy_stdio
+                                proxy=parse_proxy_stdio(proxy_execution,task.public_files(),post)
+                            else:proxy=parse_proxy(proxy_execution,task.public_files(),post)
                             logger.emit({'type':'proxy_evaluation','status':proxy['status'],'result':proxy,
                                          'stdout':proxy_execution.get('stdout'),'stderr':proxy_execution.get('stderr'),
                                          'exit_code':proxy_execution.get('exit_code'),'duration_s':proxy_execution.get('duration_s'),

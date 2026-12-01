@@ -1,0 +1,15 @@
+{
+  "kind": "catalog_validation_not_reference_validation",
+  "prepared_catalog_checks_passed": true,
+  "image_id": "sha256:a7b17ec83f2f89425802bb82e5e9220f20dce452e01b452d3f64056edc354649",
+  "tasks": [
+    "lcb_abc400_e",
+    "lcb_abc397_f",
+    "lcb_abc395_f",
+    "lcb_arc192_d",
+    "lcb_arc192_e"
+  ],
+  "reference_solutions_available": false,
+  "algorithmic_reference_validation_performed": false,
+  "note": "Expected outputs are original LCB fixtures; no reference solution was supplied by this dataset."
+}

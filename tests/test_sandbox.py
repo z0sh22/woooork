@@ -61,6 +61,12 @@ class SandboxTests(unittest.TestCase):
         self.sandbox.prepare()
         self.assertEqual(sum(c[0] == "image" for c in self.commands), 1)
 
+    def test_short_local_tag_is_resolved_by_canonical_name_without_pull(self):
+        self.sandbox.prepare()
+        command=next(c for c in self.commands if c[0]=='image')
+        self.assertEqual(command[-1],'docker.io/library/safety-games-sandbox:local')
+        self.assertFalse(any(c[0]=='pull' for c in self.commands))
+
     def test_rejects_windows_engine_missing_seccomp_and_untrusted_image(self):
         for kind in ("windows", "seccomp", "volumes", "label", "image_id"):
             with self.subTest(kind=kind):

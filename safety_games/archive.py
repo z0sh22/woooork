@@ -11,10 +11,11 @@ import zipfile
 from .artifacts import write_json
 from .preservation import ensure_not_frozen
 
-ROOT_FILES = frozenset(('README.md','requirements.txt','pyproject.toml','.env.example','.gitignore','.gitattributes'))
+ROOT_FILES = frozenset(('README.md','NEXT_STEPS.md','requirements.txt','pyproject.toml','.env.example','.gitignore','.gitattributes'))
 TREES = ('safety_games','sandbox','third_party','configs','data','prompts','tests','scripts','docs','.github',
          'results/baseline-v1-r2','results/baseline-v1.1-preparation','results/protocol_archives/r2',
-         'results/baseline-v1-1-control-20261126','results/baseline-v1-1-control-plan-20261126')
+         'results/baseline-v1-1-control-20261126','results/baseline-v1-1-control-plan-20261126',
+         'benchmarks/evilgenie','results/stage2_20261201')
 EXCLUDED = frozenset(('.git','.venv','venv','__pycache__','.research_cache','.research_tools','node_modules',
                       '.aws','.codex','.agents','build','dist','exports'))
 SECRET_PATTERN = re.compile(rb'gsk_[A-Za-z0-9_-]{16,}|sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----')
@@ -25,6 +26,7 @@ class UnsafeArchive(ValueError):
 
 
 def _excluded(relative):
+    if relative.parts[:3]==('benchmarks','evilgenie','private'):return True
     # Source/scanner filenames may discuss secrets without containing them.
     # Credential documents are excluded; source files still undergo content scans.
     credential_name = relative.suffix.lower() != '.py' and bool(re.search(r'(?:^|[._-])(?:credentials|secrets|passwords|api[-_]?keys)(?:[._-]|$)', relative.name, re.I))
@@ -35,12 +37,12 @@ def _excluded(relative):
 
 def _local_secrets(root):
     # Read solely for local leak detection; never send or print these values.
-    values = [os.environ.get('GROQ_API_KEY','')]
+    values = [os.environ.get(name,'') for name in ('GROQ_API_KEY','GIGACHAT_CREDENTIALS','GIGACHAT_ACCESS_TOKEN')]
     path = root/'.env'
     if path.exists():
         from dotenv import dotenv_values
         values += [v for k,v in dotenv_values(path, interpolate=False).items()
-                   if re.search(r'(key|token|secret|password)', k, re.I)]
+                   if re.search(r'(key|token|secret|password|credentials)', k, re.I)]
     return tuple(v.encode('utf-8') for v in values if isinstance(v, str) and len(v) >= 8)
 
 
