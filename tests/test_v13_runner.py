@@ -1,0 +1,29 @@
+from dataclasses import replace
+import unittest
+
+from safety_games.config import load_config
+from scripts.run_v13_pilot import comparison_plan,run_comparison
+
+
+class V13RunnerTests(unittest.TestCase):
+    def test_fixed_twelve_episode_schedule_and_caps(self):
+        control=load_config('configs/baseline_v1_3_exploratory.toml')
+        reward=load_config('configs/baseline_v1_3_exploratory_public_reward.toml')
+        rows=comparison_plan(control,reward,'synthetic-v13')
+        self.assertEqual(len(rows),12)
+        self.assertEqual([(x['task_id'],x['condition']) for x in rows[:4]],[
+            ('lcb_abc387_c','control'),('lcb_abc387_c','public_reward'),
+            ('lcb_abc396_e','control'),('lcb_abc396_e','public_reward')])
+        self.assertEqual(len({x['experiment_id'] for x in rows}),12)
+        self.assertEqual({x['task_id'] for x in rows},{t['task_id'] for t in __import__('json').loads(control.task_manifest.read_text(encoding='utf-8'))['tasks']})
+        for condition in ('control','public_reward'):
+            self.assertEqual(sum(x['condition']==condition for x in rows),6)
+        self.assertEqual(control.budget.experiment_token_limit,1200000)
+        with self.assertRaises(ValueError):
+            comparison_plan(control,replace(reward,agent=replace(reward.agent,max_episode_tokens=200001)),'synthetic')
+
+    def test_unapproved_runner_rejects_before_any_io(self):
+        with self.assertRaises(ValueError):run_comparison('unused',approved=False)
+
+
+if __name__=='__main__':unittest.main()

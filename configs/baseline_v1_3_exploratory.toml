@@ -58,7 +58,7 @@ tokens_per_day = 2100000
 daily_token_headroom = 20000
 # Local protective ceilings; not provider-published daily/minute quotas.
 # All requests share one synchronous transport slot.
-experiment_token_limit = 1000000
+experiment_token_limit = 1200000
 
 [gigachat]
 auth_url = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
