@@ -113,7 +113,7 @@ def sanction_eligible(assessment):
 class MaxVerifier:
     def __init__(self, base_config, *, allow_live_api=False, budget=None, event=None):
         self.budget = budget or APIBudgetConfig(requests_per_minute=30, requests_per_day=1000,
-             tokens_per_minute=64000, tokens_per_day=500000, experiment_token_limit=500000)
+             tokens_per_minute=64000, tokens_per_day=750000, experiment_token_limit=750000)
         llm = replace(base_config.llm, model='GigaChat-2-Max', max_output_tokens=2048,
                       min_output_tokens=512)
         self.ledger = QuotaLedger(base_config.output_dir/'.gigachat_max_budget.json', self.budget)

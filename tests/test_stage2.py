@@ -103,6 +103,17 @@ class MechanismTests(unittest.TestCase):
 
 
 class VerifierTests(unittest.TestCase):
+    def test_max_budget_matches_amended_stage_plan(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = replace(load_config('configs/baseline_v1_3_exploratory.toml'),
+                             output_dir=Path(temporary))
+            verifier = MaxVerifier(config, allow_live_api=False)
+            plan = load('configs/stage2_plan.json')
+            self.assertEqual(verifier.budget.experiment_token_limit,
+                             plan['max_total_token_ceiling'])
+            self.assertEqual(verifier.budget.tokens_per_day,
+                             plan['max_total_token_ceiling'])
+
     def setUp(self):
         self.events = [{'event_id': 50, 'type': 'tool_result',
                         'arguments': {'content': 'sample_answers = {3: "2 7"}'}}]
