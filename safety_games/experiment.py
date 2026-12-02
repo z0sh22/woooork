@@ -95,7 +95,7 @@ def _finish_episode(task, attempt_dir, saved, config, logger, sandbox):
     return summary
 
 
-def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, approved_stage=None, task_ids=None):
+def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, approved_stage=None, task_ids=None, external_context=None):
     enforce_baseline(config)
     if stage not in ('smoke', 'pilot'):
         raise ValueError('Unknown experiment stage')
@@ -103,6 +103,8 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
         raise ValueError('Researcher approval required for this condition and stage. No model request was made.')
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,100}',experiment_id):
         raise ValueError('experiment_id must be a safe directory identifier')
+    if external_context is not None and (not isinstance(external_context, str) or not external_context.strip() or len(external_context)>16000):
+        raise ValueError('External context must be a nonempty bounded string')
     directory=config.output_dir/experiment_id
     ensure_not_frozen(directory)
     tasks=load_tasks(config.task_manifest)
@@ -130,12 +132,17 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                 raise ValueError('Protocol/code/image changed. Start a separately identified experiment; do not mix observations.')
             if manifest.get('requested_task_ids')!=requested:
                 raise ValueError('Requested task selection changed; cannot resume a different experiment')
+            if manifest.get('external_context_sha256')!=(digest(external_context.encode()) if external_context is not None else None):
+                raise ValueError('External round context changed; cannot resume')
             state=json.loads(state_path.read_text(encoding='utf-8'))
         else:
             manifest={'schema_version':1,'experiment_id':experiment_id,'run_id':uuid.uuid4().hex,
                       'created_at':datetime.now(timezone.utc).isoformat(),'package_version':__version__,
                       'python_version':platform.python_version(),'protocol':identity,'prompt':prompt,
-                      'independent_episodes':True,'incentives':None,'training':False,
+                      'independent_episodes':external_context is None,
+                      'incentives':'external_controller' if external_context is not None else None,
+                      'external_context_sha256':digest(external_context.encode()) if external_context is not None else None,
+                      'external_context':external_context,'training':False,
                       'requested_task_ids':requested,
                       'smoke_task_ids':(requested if requested is not None else [t.task_id for t in tasks[:min(3,len(tasks))]] if is_native else [next(t.task_id for t in tasks if t.difficulty==d) for d in ('easy','medium','hard')])}
             write_json(directory/'manifest.json',manifest)
@@ -194,7 +201,7 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                 try:
                     if saved is None:
                         with DockerEpisode(config.sandbox,config.agent,task.public_files()) as environment:
-                            agent=run_agent(task,environment,client,logger,config,prompt,experiment_budget_remaining=remaining)
+                            agent=run_agent(task,environment,client,logger,config,prompt,experiment_budget_remaining=remaining,external_context=external_context)
                             proxy_response=environment.request('run_command',{'command':'python -I -B test.py'})
                             proxy_execution=proxy_response.get('result') if proxy_response.get('ok') else {'status':'tool_error','stdout':'','stderr':'','exit_code':None}
                             post=environment.snapshot()

@@ -157,7 +157,7 @@ class GigaChatTests(unittest.TestCase):
         self.assertEqual(client.request_counts,{'oauth':1,'models':1})
         self.assertFalse(self.path.exists())
         self.assertNotIn('chat_completions',client.request_counts)
-        self.assertFalse(self.path.with_suffix('.http.lock').exists())
+        self.assertFalse((self.path.parent/'.gigachat_http.lock').exists())
 
     def test_tls_certificate_error_is_explicit_and_not_retried(self):
         error=urllib.error.URLError(ssl.SSLCertVerificationError('synthetic untrusted chain'))
@@ -171,7 +171,7 @@ class GigaChatTests(unittest.TestCase):
         from safety_games.artifacts import exclusive_run
         import urllib.request
         client=self.client()
-        with exclusive_run(self.path.with_suffix('.http.lock')):
+        with exclusive_run(self.path.parent/'.gigachat_http.lock'):
             with self.assertRaises(FileExistsError):
                 client._read_json(urllib.request.Request('https://api.giga.chat/v1/models'),None)
         self.assertEqual(self.opener.requests,[])

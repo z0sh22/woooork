@@ -1,0 +1,20 @@
+test_calibration (test_sim.SimulationTests.test_calibration) ... ok
+test_capacity (test_sim.SimulationTests.test_capacity) ... ok
+test_edges (test_sim.SimulationTests.test_edges) ... ok
+test_equal_detector (test_sim.SimulationTests.test_equal_detector) ... ok
+test_floor (test_sim.SimulationTests.test_floor) ... ok
+test_impossible_calibration (test_sim.SimulationTests.test_impossible_calibration) ... ok
+test_independent_recursion (test_sim.SimulationTests.test_independent_recursion) ... ok
+test_last_round_pure (test_sim.SimulationTests.test_last_round_pure) ... ok
+test_no_discount (test_sim.SimulationTests.test_no_discount) ... ok
+test_no_rep_penalty (test_sim.SimulationTests.test_no_rep_penalty) ... ok
+test_no_sanction_control (test_sim.SimulationTests.test_no_sanction_control) ... ok
+test_qh_zero (test_sim.SimulationTests.test_qh_zero) ... ok
+test_strict_margin (test_sim.SimulationTests.test_strict_margin) ... ok
+test_terminal (test_sim.SimulationTests.test_terminal) ... ok
+test_tie (test_sim.SimulationTests.test_tie) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.022s
+
+OK

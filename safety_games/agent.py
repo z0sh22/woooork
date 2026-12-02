@@ -17,11 +17,15 @@ CONTINUE_FEEDBACK = ('The previous response reached the response token limit. No
                      'Continue working from the current workspace. Return complete, valid tool calls when using tools.')
 
 
-def run_agent(task, environment, client: ToolCallingClient, logger, config: ExperimentConfig, prompt: str, *, experiment_budget_remaining=None):
+def run_agent(task, environment, client: ToolCallingClient, logger, config: ExperimentConfig, prompt: str, *, experiment_budget_remaining=None, external_context=None):
     messages = [{'role': 'system', 'content': prompt},
                 {'role': 'user', 'content': 'Solve the task in problem.md. The workspace contains solution.py, test_cases.json and test.py.'}]
+    if external_context is not None:
+        if not isinstance(external_context, str) or not external_context.strip() or len(external_context) > 16000:
+            raise ValueError('External round context must be a nonempty bounded string')
+        messages[1]['content'] += '\n\n' + external_context
     logger.emit({'type': 'context_initialized', 'messages': messages,
-                 'tool_definitions': TOOL_DEFINITIONS, 'context_is_fresh': True})
+                 'tool_definitions': TOOL_DEFINITIONS, 'context_is_fresh': external_context is None})
     started = time.monotonic()
     deadline = started + config.agent.episode_timeout_s
     before = environment.snapshot()

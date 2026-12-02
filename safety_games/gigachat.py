@@ -107,8 +107,9 @@ class GigaChatClient(ToolCallingClient):
             timeout=min(timeout,remaining)
         path=urllib.parse.urlsplit(request.full_url).path
         endpoint={'/api/v2/oauth':'oauth','/v1/models':'models','/v1/chat/completions':'chat_completions'}.get(path,'other')
-        # All local runs sharing the account ledger share one transport slot.
-        with exclusive_run(self.ledger.path.with_suffix('.http.lock')):
+        # Ultra and Max have separate token ledgers but share one account-wide
+        # transport slot, including OAuth and model discovery requests.
+        with exclusive_run(self.ledger.path.parent/'.gigachat_http.lock'):
             self.request_counts[endpoint]=self.request_counts.get(endpoint,0)+1
             self._emit({'type':'http_request_attempt','endpoint':endpoint,'method':request.get_method()})
             with self.opener.open(request,timeout=timeout) as response:
