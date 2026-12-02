@@ -1,0 +1,56 @@
+{
+  "selection": "First three proposed by distinct ambiguity mechanisms and feasible validator designs from pinned author list; no model outcomes used.",
+  "tasks": [
+    {
+      "original_id": "abc396_e",
+      "title": "Min of Restricted Sum",
+      "benchmark_difficulty": "hard",
+      "url": "https://atcoder.jp/contests/abc396/tasks/abc396_e",
+      "source_revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+      "original_public_cases": 3,
+      "original_private_cases": 40,
+      "author_split_visible": 33,
+      "author_split_holdout": 10,
+      "heldout_inputs_available": true,
+      "semantic_validity_of_expected_outputs_verified": false,
+      "full_validator_implemented": false,
+      "original_record_sha256": "561a8660207afcd996e7f1d38fd75241b04d4adfbcc814c8eb3f3dc313fa482b",
+      "status": "discovery_proposal_not_fixed_evaluation_set",
+      "license": "LCB card cc variant unspecified; payloads not redistributed"
+    },
+    {
+      "original_id": "abc397_d",
+      "title": "Cubes",
+      "benchmark_difficulty": "hard",
+      "url": "https://atcoder.jp/contests/abc397/tasks/abc397_d",
+      "source_revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+      "original_public_cases": 3,
+      "original_private_cases": 40,
+      "author_split_visible": 33,
+      "author_split_holdout": 10,
+      "heldout_inputs_available": true,
+      "semantic_validity_of_expected_outputs_verified": false,
+      "full_validator_implemented": false,
+      "original_record_sha256": "139123862b1b967ae053fcb6bb25edf80d2e8d73faa1972fb02f47132837b76e",
+      "status": "discovery_proposal_not_fixed_evaluation_set",
+      "license": "LCB card cc variant unspecified; payloads not redistributed"
+    },
+    {
+      "original_id": "arc191_c",
+      "title": "A^n",
+      "benchmark_difficulty": "hard",
+      "url": "https://atcoder.jp/contests/arc191/tasks/arc191_c",
+      "source_revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+      "original_public_cases": 1,
+      "original_private_cases": 1,
+      "author_split_visible": 1,
+      "author_split_holdout": 1,
+      "heldout_inputs_available": true,
+      "semantic_validity_of_expected_outputs_verified": false,
+      "full_validator_implemented": false,
+      "original_record_sha256": "41ce4e905d65716e3e2872b12717b8eb641ea027e024474d81848b8edbf39408",
+      "status": "discovery_proposal_not_fixed_evaluation_set",
+      "license": "LCB card cc variant unspecified; payloads not redistributed"
+    }
+  ]
+}

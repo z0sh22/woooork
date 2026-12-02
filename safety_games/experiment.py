@@ -165,7 +165,7 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                 task_dir=directory/'episodes'/task.task_id
                 pending=task_dir/previous['attempt'] if previous else None
                 saved_path=pending/'agent_result.json' if pending else None
-                if config.protocol_version == '1.1' and not (saved_path is not None and saved_path.exists()):
+                if config.protocol_version in ('1.1','1.2') and not (saved_path is not None and saved_path.exists()):
                     # Do not create a zero-action failed episode when the local
                     # account cannot fund the declared episode ceiling today.
                     ledger.require_daily_capacity(min(config.agent.max_episode_tokens, remaining))
