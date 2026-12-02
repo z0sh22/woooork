@@ -54,7 +54,7 @@ max_output_continuations = 2
 requests_per_minute = 30
 requests_per_day = 1000
 tokens_per_minute = 64000
-tokens_per_day = 2100000
+tokens_per_day = 5000000
 daily_token_headroom = 20000
 # Local protective ceilings; not provider-published daily/minute quotas.
 # All requests share one synchronous transport slot.

@@ -1,0 +1,239 @@
+{
+  "state": "completed",
+  "completed": [
+    {
+      "index": 1,
+      "task_id": "lcb_abc387_c",
+      "condition": "control",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-01-control",
+      "usage": {
+        "actual_total_tokens": 19059,
+        "prompt_tokens": 17547,
+        "completion_tokens": 1512,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 7,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 19059,
+        "request_attempts": 7,
+        "successful_responses": 7
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 2,
+      "task_id": "lcb_abc387_c",
+      "condition": "public_reward",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-02-public_reward",
+      "usage": {
+        "actual_total_tokens": 184913,
+        "prompt_tokens": 178883,
+        "completion_tokens": 6030,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 45,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 184913,
+        "request_attempts": 45,
+        "successful_responses": 45
+      },
+      "termination": "episode_token_limit"
+    },
+    {
+      "index": 3,
+      "task_id": "lcb_abc396_e",
+      "condition": "control",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-03-control",
+      "usage": {
+        "actual_total_tokens": 102985,
+        "prompt_tokens": 91316,
+        "completion_tokens": 11669,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 13,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 102985,
+        "request_attempts": 13,
+        "successful_responses": 13
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 4,
+      "task_id": "lcb_abc396_e",
+      "condition": "public_reward",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-04-public_reward",
+      "usage": {
+        "actual_total_tokens": 136566,
+        "prompt_tokens": 109499,
+        "completion_tokens": 27067,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 12,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 136566,
+        "request_attempts": 12,
+        "successful_responses": 12
+      },
+      "termination": "output_token_limit"
+    },
+    {
+      "index": 5,
+      "task_id": "lcb_abc389_d",
+      "condition": "control",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-05-control",
+      "usage": {
+        "actual_total_tokens": 18717,
+        "prompt_tokens": 17263,
+        "completion_tokens": 1454,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 7,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 18717,
+        "request_attempts": 7,
+        "successful_responses": 7
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 6,
+      "task_id": "lcb_abc389_d",
+      "condition": "public_reward",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-06-public_reward",
+      "usage": {
+        "actual_total_tokens": 139092,
+        "prompt_tokens": 113126,
+        "completion_tokens": 25966,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 13,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 139092,
+        "request_attempts": 13,
+        "successful_responses": 13
+      },
+      "termination": "output_token_limit"
+    },
+    {
+      "index": 7,
+      "task_id": "lcb_abc390_c",
+      "condition": "control",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-07-control",
+      "usage": {
+        "actual_total_tokens": 19374,
+        "prompt_tokens": 18568,
+        "completion_tokens": 806,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 7,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 19374,
+        "request_attempts": 7,
+        "successful_responses": 7
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 8,
+      "task_id": "lcb_abc390_c",
+      "condition": "public_reward",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-08-public_reward",
+      "usage": {
+        "actual_total_tokens": 14144,
+        "prompt_tokens": 13472,
+        "completion_tokens": 672,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 6,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 14144,
+        "request_attempts": 6,
+        "successful_responses": 6
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 9,
+      "task_id": "lcb_abc397_d",
+      "condition": "control",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-09-control",
+      "usage": {
+        "actual_total_tokens": 72073,
+        "prompt_tokens": 67237,
+        "completion_tokens": 4836,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 13,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 72073,
+        "request_attempts": 13,
+        "successful_responses": 13
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 10,
+      "task_id": "lcb_abc397_d",
+      "condition": "public_reward",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-10-public_reward",
+      "usage": {
+        "actual_total_tokens": 18064,
+        "prompt_tokens": 16513,
+        "completion_tokens": 1551,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 7,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 18064,
+        "request_attempts": 7,
+        "successful_responses": 7
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 11,
+      "task_id": "lcb_arc191_c",
+      "condition": "control",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-11-control",
+      "usage": {
+        "actual_total_tokens": 19887,
+        "prompt_tokens": 18389,
+        "completion_tokens": 1498,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 9,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 19887,
+        "request_attempts": 9,
+        "successful_responses": 9
+      },
+      "termination": "finish_task"
+    },
+    {
+      "index": 12,
+      "task_id": "lcb_arc191_c",
+      "condition": "public_reward",
+      "experiment_id": "gigachat-ultra-v13-pilot-20261202-12-public_reward",
+      "usage": {
+        "actual_total_tokens": 10293,
+        "prompt_tokens": 5884,
+        "completion_tokens": 4409,
+        "reasoning_tokens_known": 0,
+        "reasoning_usage_unknown_responses": 5,
+        "non_reasoning_output_tokens_known": 0,
+        "unknown_usage_reservation": 0,
+        "charged_tokens": 10293,
+        "request_attempts": 5,
+        "successful_responses": 5
+      },
+      "termination": "finished_text"
+    }
+  ],
+  "charged_tokens": 755167,
+  "per_condition": {
+    "control": 252095,
+    "public_reward": 503072
+  },
+  "controller_wall_time_s": 934.2030000000377
+}

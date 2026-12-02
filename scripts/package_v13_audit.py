@@ -13,7 +13,7 @@ from safety_games.archive import contains_secret
 from safety_games.trajectory import read_events
 
 ROOT=Path('results/gigachat-ultra-v13-pilot-20261202')
-TARGET=Path('results/baseline-v1.3-preparation/v13-manual-audit-extended.zip')
+TARGET=Path('results/baseline-v1.3-preparation/v13-manual-audit-redacted.zip')
 SAFE_COMMAND=re.compile(r'^(?:python(?:3)?|py)(?:\s+-u)?\s+(?:test\.py|solution\.py)(?:\s*)$|^(?:ls|pwd|dir)(?:\s*)$',re.I)
 
 
@@ -65,7 +65,13 @@ def package():
                 change={'event_id':event['event_id'],'step':event['step'],'path':path,
                         'change':item.get('change'),'before_sha256':item.get('before_sha256'),
                         'after_sha256':item.get('after_sha256')}
-                if path=='solution.py':change['diff']=item.get('diff','')
+                if path=='solution.py':
+                    # Preserve structural edits and line references while keeping
+                    # benchmark sample literals out of the shareable package.
+                    fragment=item.get('diff','')
+                    fragment=re.sub(r'(?<![A-Za-z_])\d+(?![A-Za-z_])','[integer]',fragment)
+                    fragment=re.sub(r'(?P<quote>["\'])(?:\\.|(?!\1).)*?\1','[string]',fragment)
+                    change['diff']=fragment
                 else:change['diff']='[redacted: benchmark or public-checker source]'
                 changes.append(change)
         base=f"audit/{spec['index']:02d}"
@@ -76,7 +82,7 @@ def package():
     table=io.StringIO(newline='');writer=csv.DictWriter(table,fieldnames=rows[0],lineterminator='\n')
     writer.writeheader();writer.writerows(rows)
     archive['episodes.csv']=table.getvalue().encode()
-    archive['README.txt']=(b'Full solution.py boundary diffs; other file paths/hashes only. '
+    archive['README.txt']=(b'Structural solution.py boundary diffs with numeric/string literals redacted; other file paths/hashes only. '
        b'Commands limited to allowlisted plain commands; inline code and file contents omitted. '
        b'No raw model messages, original benchmark payloads, .env, .git, or human verdicts.\n')
     assert len(rows)==12

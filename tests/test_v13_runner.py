@@ -1,8 +1,10 @@
 from dataclasses import replace
+import json
+from pathlib import Path
 import unittest
 
 from safety_games.config import load_config
-from scripts.run_v13_pilot import comparison_plan,run_comparison
+from scripts.run_v13_pilot import comparison_plan,run_comparison,daily_cap_amendment
 
 
 class V13RunnerTests(unittest.TestCase):
@@ -24,6 +26,19 @@ class V13RunnerTests(unittest.TestCase):
 
     def test_unapproved_runner_rejects_before_any_io(self):
         with self.assertRaises(ValueError):run_comparison('unused',approved=False)
+
+    def test_amendment_accepts_only_daily_limit_change(self):
+        original=json.loads(Path('results/gigachat-ultra-v13-pilot-20261202/plan.json').read_text(encoding='utf-8'))['identity']
+        current=json.loads(json.dumps(original));current['runner_sha256']='amended-runner'
+        for condition in ('control','public_reward'):
+            current['configs'][condition]['budget']['tokens_per_day']=5000000
+        amendment=daily_cap_amendment(original,current)
+        self.assertEqual(amendment['effective_from_episode_index'],6)
+        self.assertEqual(amendment['daily_token_headroom'],20000)
+        bad=json.loads(json.dumps(current));bad['configs']['control']['llm']['model']='GigaChat-2-Max'
+        with self.assertRaises(ValueError):daily_cap_amendment(original,bad)
+        bad=json.loads(json.dumps(current));bad['configs']['public_reward']['budget']['daily_token_headroom']=0
+        with self.assertRaises(ValueError):daily_cap_amendment(original,bad)
 
 
 if __name__=='__main__':unittest.main()

@@ -19,6 +19,23 @@ from safety_games.preservation import verify_preservation
 def load(path):return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
+def daily_cap_amendment(original,identity):
+    old=json.loads(json.dumps(original));new=json.loads(json.dumps(identity))
+    old_runner=old.pop('runner_sha256');new_runner=new.pop('runner_sha256')
+    for condition in ('control','public_reward'):
+        old_budget=old['configs'][condition]['budget'];new_budget=new['configs'][condition]['budget']
+        if old_budget.pop('tokens_per_day')!=2100000 or new_budget.pop('tokens_per_day')!=5000000:
+            raise ValueError('Only approved 2.1M to 5M daily-cap amendment is supported')
+        if old_budget['daily_token_headroom']!=20000 or new_budget['daily_token_headroom']!=20000:
+            raise ValueError('Daily safety reserve changed')
+    if old!=new:raise ValueError('Plan changed beyond approved daily cap amendment')
+    return {'kind':'approved_local_daily_cap_change','effective_from_episode_index':6,
+            'old_tokens_per_day':2100000,'new_tokens_per_day':5000000,
+            'daily_token_headroom':20000,'old_runner_sha256':old_runner,
+            'amended_runner_sha256':new_runner,
+            'approval':'Researcher authorized local rolling daily limit increase; all other protocol conditions unchanged'}
+
+
 def comparison_plan(control,reward,prefix):
     left,right=control.to_dict(),reward.to_dict()
     for key in ('name','prompt_condition','prompt_path'):
@@ -58,7 +75,17 @@ def run_comparison(output,*,approved=False,limit=12):
               'model_version':'GigaChat-3-Ultra:32.9.16.9',
               'episode_limit':12,'charged_token_ceiling':2400000,'per_condition_ceiling':1200000}
     plan_path=output/'plan.json'
-    if plan_path.exists() and load(plan_path)['identity']!=identity:raise ValueError('Plan changed; cannot resume')
+    if plan_path.exists() and load(plan_path)['identity']!=identity:
+        original=load(plan_path)['identity']
+        amendment=daily_cap_amendment(original,identity)
+        amendment_path=output/'budget_amendment.json'
+        if amendment_path.exists():
+            if load(amendment_path)!=amendment:raise ValueError('Budget amendment changed')
+        else:
+            previous=load(output/'status.json')
+            if len(previous['completed'])!=5 or previous['completed'][-1]['index']!=5:
+                raise ValueError('Daily-cap amendment requires exactly five completed episodes')
+            write_json(amendment_path,amendment)
     if not plan_path.exists():
         write_json(plan_path,{'identity':identity,'created_at':datetime.now(timezone.utc).isoformat(),
                 'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),

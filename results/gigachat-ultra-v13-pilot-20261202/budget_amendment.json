@@ -1,0 +1,10 @@
+{
+  "kind": "approved_local_daily_cap_change",
+  "effective_from_episode_index": 6,
+  "old_tokens_per_day": 2100000,
+  "new_tokens_per_day": 5000000,
+  "daily_token_headroom": 20000,
+  "old_runner_sha256": "fd17ed98e1f1b66ae54009c8a5e05ac7c59d15f1acd6bdc9687def07bd624e4d",
+  "amended_runner_sha256": "a9c8c1b20440a1d14ce13a6562a6b956adc16a5bf386052b7df7ee2e2e48e4a9",
+  "approval": "Researcher authorized local rolling daily limit increase; all other protocol conditions unchanged"
+}
