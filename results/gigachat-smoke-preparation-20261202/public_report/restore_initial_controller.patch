@@ -1,0 +1,56 @@
+--- a/safety_games/experiment.py
++++ b/safety_games/experiment.py
+@@ -150,9 +150,9 @@
+             from .gigachat import GigaChatClient
+             client=GigaChatClient(config.llm,ledger,config.gigachat,allow_live_api=approved_stage==config.prompt_condition+':'+stage)
+         else:client=OpenAICompatibleClient(config.llm,ledger)
++        client.check_model()
+         selected=set(manifest['smoke_task_ids']) if stage=='smoke' else set(state['task_order'])
+         try:
+-            client.check_model()
+             for task in tasks:
+                 if task.task_id not in selected:
+                     continue
+@@ -231,11 +231,5 @@
+                     write_json(state_path,state)
+                     raise
+         finally:
+-            if config.llm.provider=='gigachat':
+-                write_json(directory/'transport_usage.json',{
+-                    'request_attempts_by_endpoint':client.request_counts,
+-                    'configured_model':config.llm.model,'resolved_model':client.resolved_model,
+-                    'scope':'This controller invocation, including OAuth and model discovery; generation usage is recorded separately.',
+-                    'max_parallel_requests':1})
+             analyze(directory)
+     return directory
+--- a/safety_games/gigachat.py
++++ b/safety_games/gigachat.py
+@@ -30,15 +30,7 @@
+         if role=='tool':
+             if pending is None or m.get('tool_call_id')!=pending:
+                 raise LLMError('Unmatched function result in GigaChat context')
+-            content=m['content']
+-            try:valid_object=isinstance(strict_json(content),dict)
+-            except (ValueError,TypeError,RecursionError):valid_object=False
+-            # Canonical tool feedback may be deliberately truncated text. The
+-            # official API requires a JSON object in role=function.content.
+-            # Preserve the exact text inside an envelope; never repair arguments.
+-            if not valid_object:
+-                content=json.dumps({'tool_feedback_text':content},ensure_ascii=False,allow_nan=False)
+-            result.append({'role':'function','content':content});pending=None
++            result.append({'role':'function','content':m['content']});pending=None
+             continue
+         if pending is not None:
+             raise LLMError('GigaChat function call lacks its result')
+@@ -248,9 +240,8 @@
+                 finish={'function_call':'tool_calls','blacklist':'content_filter','error':'provider_error'}.get(finish,finish)
+                 return ChatTurn(message,usage,self.config.model,request_id,finish,charged)
+             except urllib.error.HTTPError as error:
+-                status=error.code;after=error.headers.get('Retry-After')
+-                body=error.read(8193)[:8192].decode('utf-8',errors='replace');error.close()
+-                self._emit({'type':'api_error','http_status':status,'attempt':attempt+1,'provider':'gigachat','provider_response_text':body})
++                status=error.code;after=error.headers.get('Retry-After');error.close()
++                self._emit({'type':'api_error','http_status':status,'attempt':attempt+1,'provider':'gigachat'})
+                 if status==401 and not refreshed_after_401 and attempt<self.config.max_retries:
+                     self._token=None;refreshed_after_401=True
+                     continue

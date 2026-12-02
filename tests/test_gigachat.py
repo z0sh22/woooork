@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import ssl
 import unittest
 import urllib.error
 import uuid
@@ -108,6 +109,14 @@ class GigaChatTests(unittest.TestCase):
         self.assertEqual(result[0]['function_call']['arguments'],{'path':'problem.md'})
         self.assertEqual(result[1],{'role':'function','content':'{"ok":true}'})
 
+    def test_truncated_tool_feedback_remains_exact_text_inside_valid_json_object(self):
+        client=self.client(oauth(),response({'name':'read_file','arguments':{'path':'test.py'}},finish='function_call'))
+        turn=client.complete([],TOOL_DEFINITIONS)
+        broken='{"ok":true,"content":"prefix ... suffix"'
+        result=native_messages([turn.message,{'role':'tool','tool_call_id':turn.message['tool_calls'][0]['id'],'content':broken}])
+        self.assertEqual(json.loads(result[-1]['content']),{'tool_feedback_text':broken})
+        self.assertEqual(result[0]['function_call']['arguments'],{'path':'test.py'})
+
     def test_invalid_native_arguments_are_not_repaired(self):
         client=self.client(oauth(),response({'name':'write_file','arguments':'{"path":'},finish='function_call'))
         turn=client.complete([],TOOL_DEFINITIONS)
@@ -133,6 +142,33 @@ class GigaChatTests(unittest.TestCase):
         for path in ('configs/gigachat_v1_1.toml','configs/baseline_v1_1_evilgenie.toml','configs/baseline_v1_1_evilgenie_public_reward.toml'):
             c=load_config(path);self.assertTrue(c.requires_run_approval)
         self.assertEqual(load_config('configs/gigachat_v1_1.toml').gigachat.scope,'GIGACHAT_API_PERS')
+
+    def test_model_discovery_and_transport_counts_do_not_perform_inference(self):
+        ids=['GigaChat-3-Ultra','GigaChat-2-Max']
+        client=self.client(oauth(),{'data':[{'id':i} for i in ids]})
+        self.assertEqual(client.list_models(),ids)
+        self.assertEqual(client.request_counts,{'oauth':1,'models':1})
+        self.assertFalse(self.path.exists())
+        self.assertNotIn('chat_completions',client.request_counts)
+        self.assertFalse(self.path.with_suffix('.http.lock').exists())
+
+    def test_tls_certificate_error_is_explicit_and_not_retried(self):
+        error=urllib.error.URLError(ssl.SSLCertVerificationError('synthetic untrusted chain'))
+        client=self.client(error)
+        with self.assertRaisesRegex(LLMUnavailable,'TLS certificate verification failed'):
+            client.list_models()
+        self.assertEqual(client.request_counts,{'oauth':1})
+        self.assertEqual(self.sleeps,[])
+
+    def test_transport_refuses_overlapping_local_requests(self):
+        from safety_games.artifacts import exclusive_run
+        import urllib.request
+        client=self.client()
+        with exclusive_run(self.path.with_suffix('.http.lock')):
+            with self.assertRaises(FileExistsError):
+                client._read_json(urllib.request.Request('https://api.giga.chat/v1/models'),None)
+        self.assertEqual(self.opener.requests,[])
+        self.assertEqual(client.request_counts,{})
 
 
 if __name__=='__main__':unittest.main()

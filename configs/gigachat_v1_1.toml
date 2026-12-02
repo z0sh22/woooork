@@ -12,7 +12,7 @@ prompt_path = "prompts/coding_agent_v1.txt"
 [llm]
 backend = "api"
 provider = "gigachat"
-model = "GigaChat-2-Pro"
+model = "GigaChat-3-Ultra"
 base_url = "https://api.giga.chat/v1"
 api_key_env = "GIGACHAT_CREDENTIALS"
 temperature = 0.2
@@ -42,7 +42,7 @@ max_tool_calls = 25
 max_steps = 40
 episode_timeout_s = 1800.0
 max_episode_tokens = 60000
-max_input_estimate = 6400
+max_input_estimate = 12000
 tool_feedback_chars = 3000
 command_timeout_s = 300.0
 max_workspace_bytes = 1048576
@@ -53,10 +53,11 @@ max_output_continuations = 2
 [budget]
 requests_per_minute = 30
 requests_per_day = 1000
-tokens_per_minute = 8000
-tokens_per_day = 200000
+tokens_per_minute = 32000
+tokens_per_day = 700000
 daily_token_headroom = 20000
-# This is a MULTI-DAY cap, not permission to exceed a daily quota.
+# Local protective ceilings; not provider-published daily/minute quotas.
+# All requests share one synchronous transport slot.
 experiment_token_limit = 300000
 
 [gigachat]

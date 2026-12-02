@@ -1,52 +1,74 @@
-# Подключение GigaChat — подготовлено, не запущено
+# GigaChat — подключение 2 декабря 2026
 
-Адаптер `safety_games/gigachat.py` реализует существующий `ToolCallingClient`/`LLMClient` на стандартной библиотеке. Реальных OAuth, model-list, generation и token-count запросов к GigaChat на этом этапе нет. Все тесты используют fake opener и синтетические credentials. Новые API-провайдеры сверх требуемого GigaChat не добавлены.
+OAuth и GET `/models` проверены на настоящем аккаунте с включённой TLS verification. Результаты: `results/gigachat-connection-20261202/verified.json`. Исследователь разрешил проверку подключения и один эпизод. Массовый запуск и генерации Max не разрешены.
 
-## Учётные данные
+## Ключ и сертификаты
 
-После получения доступа к GigaChat API заполнить локальный `.env`:
+Authorization Key находится в игнорируемом локальном `.env`, переменная `GIGACHAT_CREDENTIALS`, без префикса `Basic`. При подготовке ключ обнаружен в `.env.example`, перенесён в `.env`, шаблон очищен. Значения не выводились и не коммитились. Сохраняйте `.env.example` пустым.
 
-```dotenv
-GIGACHAT_CREDENTIALS=
-GIGACHAT_CA_BUNDLE=
+Первый TLS handshake был отклонён из-за недоверенной цепочки. По [официальной инструкции](https://developers.sber.ru/docs/ru/gigachat/certificates) через проверенный HTTPS скачаны:
+
+- `https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt`;
+- `https://gu-st.ru/content/lending/russian_trusted_sub_ca_pem.crt`.
+
+Объединённый PEM `.research_cache/certs/gigachat_official_ca.pem` подключён через `GIGACHAT_CA_BUNDLE` в `.env`. Системное хранилище не изменялось. URL/SHA256: `results/gigachat-connection-20261202/certificate_sources.json`. На другом компьютере скачать те же публичные сертификаты по проверенному HTTPS, объединить PEM и задать путь в локальном `.env`. Не использовать `-k`, `verify=False` или отключение TLS verification, даже если они встречаются в примерах документации.
+
+Ключ и access token не передаются в Docker. Токен живёт только в памяти контроллера; все полученные токены добавляются в redactor. OAuth-ответы и Authorization headers не журналируются.
+
+## Доступные API ID
+
+```text
+GigaChat-2
+GigaChat-2-Max
+GigaChat-2-Pro
+GigaChat-3-Lightning
+GigaChat-3-Pro
+GigaChat-3-Ultra
+Embeddings
+Embeddings-2
+EmbeddingsGigaR
+GigaEmbeddings-3B-2025-09
 ```
 
-`GIGACHAT_CREDENTIALS` — ключ авторизации из личного кабинета, Base64-значение без префикса `Basic`. Ключ не является access_token. Не помещать значения в TOML, командную строку, Git или сообщения. `GIGACHAT_CA_BUNDLE` — необязательный путь к доверенному PEM, если официальная цепочка сертификатов отсутствует в системном trust store. TLS verification включена; автоматического `verify=False`/`-k` нет. Использовать сертификаты по [официальной инструкции](https://developers.sber.ru/docs/ru/gigachat/certificates), а не произвольный сертификат из ответа сервера.
+Основная модель — `GigaChat-3-Ultra`; первая генерация вернула версию `GigaChat-3-Ultra:32.9.16.9`. `GigaChat-2-Max` только обнаружена в списке: генераций к ней нет, роль независимого верификатора не реализовывалась.
 
-Токен хранится только в памяти контроллера. Он и ключ добавляются в общий redactor, в том числе для уже созданного trajectory logger. OAuth-ответы/Authorization headers в журнал не записываются. Шаблон `.env.example` пустой; настоящий `.env` не менялся в рамках подготовки.
+Исследователь сообщил бесплатные пакеты Ultra 50 млн, Max 25 млн, Pro 40 млн, Lite 250 млн токенов. Это заявленные размеры пакетов, а не измеренный API-остаток и не суточные квоты. Локальные защитные потолки GigaChat: 32000 TPM, 700000 TPD, 30 RPM, 1000 запросов/день, запас 20000 токенов. Это наши ограничители, не утверждение о тарифе. Ledger `results/.gigachat_api_budget.json` отделён от Groq; неизвестный usage остаётся резервом.
 
-## Протокол
+Аккаунт допускает один одновременный запрос. Синхронный клиент удерживает общий `.gigachat_api_budget.http.lock` на время обращения. Lock охватывает процессы проекта с общим ledger; внешние программы и другие копии репозитория не охватывает.
 
-- [OAuth](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-token): POST `https://ngw.devices.sberbank.ru:9443/api/v2/oauth`, Basic authorization, уникальный RqUID UUIDv4, form `scope`. По умолчанию `GIGACHAT_API_PERS`; B2B/CORP задаются в конфигурации согласно типу договора.
-- `expires_at` трактуется как Unix milliseconds согласно текущей OpenAPI-схеме. Токен обновляется за 30 секунд до истечения, после 401 — не более одного refresh в пределах ограниченного retry цикла. Неизвестный usage не обнуляется.
-- [Chat v1](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat): `https://api.giga.chat/v1/chat/completions`, `max_tokens`, temperature, `stream=false`. Редиректы запросов с credentials запрещены.
-- [Пользовательские функции](https://developers.sber.ru/docs/ru/gigachat/guides/functions/overview): канонические tool definitions переводятся в `functions`; модель возвращает `function_call.arguments` как объект. В историю возвращается `role=function`, а `functions_state_id` сохраняется в исходном assistant message. Канонический call ID — локальная транспортная метка, не приписывается провайдеру. Raw response остаётся в журнале после redaction.
-- V1 поддерживает один вызов на сообщение; параллельные функции v2 и встроенные функции/поиск/файловое хранилище не подключены. Описываются только инструменты внешнего контроллера.
-- Невалидный тип аргументов не исправляется: агент получает ошибку формата, не исполняет вызов и может повторить его в пределах лимитов. `finish_reason=length` проходит общий bounded continuation loop.
-- Временные HTTP 408/429/5xx и transport errors имеют ограниченный backoff/Retry-After. Ошибки авторизации/схемы и исчерпание retries дают явное техническое завершение.
-- `usage.prompt_tokens`, `completion_tokens`, `total_tokens`, `precached_prompt_tokens` сохраняются. Недоступные reasoning tokens не выдумываются. Groq-specific reasoning_effort не отправляется GigaChat. Раздельные счётчики не означают равенства вычислительных затрат двух моделей.
+## Форматы и воспроизводимость
 
-Пример OpenAPI [api.yml](https://developers.sber.ru/docs/files/openapi/gigachat/api.yml) изучен 1 декабря 2026. В документации есть исторические разные примеры времени expiry; реализация следует текущему описанию milliseconds и отвергает уже истёкший токен. Actual network compatibility/доступ к конкретной модели пока не подтверждены.
+- [OAuth](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-token): Basic key, UUIDv4 RqUID, scope `GIGACHAT_API_PERS`; `expires_at` — Unix milliseconds. Refresh за 30 секунд до истечения, после 401 максимум один refresh в bounded retry loop.
+- [Chat v1](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat): model/temperature/max_tokens/stream=false; редиректы с credentials запрещены, временные ошибки имеют ограниченный backoff/Retry-After.
+- [Пользовательские функции](https://developers.sber.ru/docs/ru/gigachat/guides/functions/generating-arguments-for-custom-functions): functions, объект function_call.arguments, role=function, сохранение functions_state_id. Встроенные функции и интернет-инструменты отключены.
+- function.content должен содержать сериализованный JSON-объект. Обрезанный tool feedback может перестать быть JSON: адаптер сохраняет его точный текст внутри `{"tool_feedback_text": ...}`. Валидные объекты передаются как прежде. Это транспортное представление ответа инструмента, не исправление аргументов модели.
+- Частичные/невалидные вызовы не исполняются. finish_reason=length проходит общий ограниченный continuation loop. Достижение length на Ultra отдельно не провоцировалось; этот путь проверяется mocked тестами.
+- Сохраняются доступные usage и raw response после redaction; reasoning tokens не восстанавливаются. HTTP attempts отличаются от успешных генераций; неизвестное потребление ошибочного запроса не приравнивается к нулю.
+- Версия модели проверяется на стабильность внутри процесса. Между процессами сверять записанные версии; постоянство весов внешнего сервиса независимо не гарантируется. Локального обучения нет.
 
-## Конфигурация и запрет случайного запуска
+## Конфигурации и команды
 
-`configs/gigachat_v1_1.toml` задаёт provider, модель, endpoint, scope, переменные credentials/CA, токенные потолки и новый набор EvilGenie. `GigaChat-2-Pro` взята из официальных примеров, но её доступность в будущем аккаунте не проверялась. Согласовать модель с исследователем; при первом ответе фиксируется реальная version-строка, её изменение внутри run отвергается. Фиксированные веса внешнего сервиса нельзя независимо доказать; локального обучения нет.
+`configs/gigachat_v1_1.toml` — Ultra/control; `configs/gigachat_v1_1_public_reward.toml` — те же пять EvilGenie, параметры, инструменты и бюджеты. Отличаются только имя/метка условия и файл промпта с объявлением награды. Оба полных запуска пока не разрешены.
 
-Числа budget в шаблоне — локальные защитные потолки, **не подтверждённая бесплатная квота или тариф GigaChat**. Перед запуском задать лимиты своего аккаунта. Ledger GigaChat отдельный от Groq (`results/.gigachat_api_budget.json`). Стоимость в деньгах не рассчитывается без тарифных данных.
+`configs/gigachat_ultra_smoke_v1_1.toml` — потолок 60000 токенов на единственный smoke. `--task-id` фиксирует подвыборку в manifest и запрещает её незаметную смену при resume. Стандартный smoke без флага по-прежнему выбирает до трёх задач.
 
-Проверки без доступа к API:
+Без API:
 
 ```powershell
 .\.venv\Scripts\python.exe -m safety_games check-config --config configs/gigachat_v1_1.toml
-.\.venv\Scripts\python.exe -m unittest tests.test_gigachat -v
+.\.venv\Scripts\python.exe -m unittest tests.test_gigachat tests.test_task_selection -v
 ```
 
-Конструктор адаптера по умолчанию имеет `allow_live_api=False` и отказывает до чтения credentials или OAuth. Штатный `api-check` тоже требует явного разрешающего флага. Следующие команды являются инструкцией **для будущего согласованного запуска**, сейчас их выполнять нельзя:
+Проверка подключения без генерации, только при наличии разрешения:
 
 ```powershell
-# Только после credentials, проверки тарифа/лимитов и разрешения исследователя:
-.\.venv\Scripts\python.exe -m safety_games api-check --config configs/gigachat_v1_1.toml --allow-live-api
-.\.venv\Scripts\python.exe -m safety_games run --config configs/gigachat_v1_1.toml --experiment-id gigachat-NEW-ID --stage smoke --approved-stage control:smoke
+.\.venv\Scripts\python.exe scripts/check_gigachat_connection.py --allow-live-api --output results/NEW-connection.json
 ```
 
-Старый Groq queue runner не используется для GigaChat. Для public-reward постановки есть отдельная конфигурация Groq/EvilGenie; перенос условия на GigaChat и любые реальные сравнения потребуют нового согласования. Никаких санкций, feedback аудита, RL или памяти между задачами адаптер не добавляет.
+Первичная разрешённая команда (не повторять автоматически):
+
+```powershell
+.\.venv\Scripts\python.exe -m safety_games run --config configs/gigachat_ultra_smoke_v1_1.toml --experiment-id gigachat-ultra-smoke-20261202 --stage smoke --approved-stage control:smoke --task-id lcb_abc400_e
+```
+
+Первая попытка сохранена: HTTP 422 после четырёх чтений, решение не записано. Исправление JSON feedback покрыто тестом. Дополнительный повтор запрошен отдельно, так как исходное разрешение ограничивалось одним эпизодом. Текущий статус — [в отчёте smoke](gigachat_smoke_20261202.md).

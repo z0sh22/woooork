@@ -1,0 +1,30 @@
+{
+  "kind": "real_connection_check_not_behavioral_episode",
+  "started_at": "2026-12-02T06:30:14.810380+00:00",
+  "tls_verification_enabled": true,
+  "model_inference_performed": false,
+  "max_inference_performed": false,
+  "success": false,
+  "error_type": "LLMUnavailable",
+  "error": "GigaChat TLS certificate verification failed; configure an official CA bundle",
+  "duration_s": 6.0,
+  "request_counts": {
+    "oauth": 1
+  },
+  "events": [
+    {
+      "type": "oauth_attempt",
+      "attempt": 1,
+      "scope": "GIGACHAT_API_PERS"
+    },
+    {
+      "type": "http_request_attempt",
+      "endpoint": "oauth",
+      "method": "POST"
+    },
+    {
+      "type": "oauth_transport_error",
+      "tls_certificate_verification_failed": true
+    }
+  ]
+}

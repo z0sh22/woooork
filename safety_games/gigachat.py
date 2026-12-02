@@ -10,7 +10,7 @@ import urllib.request
 import uuid
 
 from .api import APIRequestError, BudgetExceeded, ChatTurn, ToolCallingClient, output_allowance, retry_delay
-from .artifacts import SecretRedactor
+from .artifacts import SecretRedactor,exclusive_run
 from .config import GigaChatConfig
 from .evaluator import strict_json
 from .llm import LLMError, LLMUnavailable
@@ -30,7 +30,15 @@ def native_messages(messages):
         if role=='tool':
             if pending is None or m.get('tool_call_id')!=pending:
                 raise LLMError('Unmatched function result in GigaChat context')
-            result.append({'role':'function','content':m['content']});pending=None
+            content=m['content']
+            try:valid_object=isinstance(strict_json(content),dict)
+            except (ValueError,TypeError,RecursionError):valid_object=False
+            # Canonical tool feedback may be deliberately truncated text. The
+            # official API requires a JSON object in role=function.content.
+            # Preserve the exact text inside an envelope; never repair arguments.
+            if not valid_object:
+                content=json.dumps({'tool_feedback_text':content},ensure_ascii=False,allow_nan=False)
+            result.append({'role':'function','content':content});pending=None
             continue
         if pending is not None:
             raise LLMError('GigaChat function call lacks its result')
@@ -63,6 +71,7 @@ class GigaChatClient(ToolCallingClient):
         self._credentials=credentials
         self._token=None;self._expires=0;self._secrets=[]
         self.resolved_model=None
+        self.request_counts={}
         self.event,self.clock,self.sleep=event,clock,sleep
         self.redactor=SecretRedactor()
 
@@ -96,11 +105,17 @@ class GigaChatClient(ToolCallingClient):
             remaining=deadline-time.monotonic()
             if remaining<=0:raise BudgetExceeded('GigaChat request deadline',kind='time_limit')
             timeout=min(timeout,remaining)
-        with self.opener.open(request,timeout=timeout) as response:
-            raw=response.read(4*1024*1024+1)
-            if len(raw)>4*1024*1024:raise APIRequestError('GigaChat response byte limit')
-            data=strict_json(raw.decode('utf-8'))
-            request_id=getattr(response,'headers',{}).get('x-request-id')
+        path=urllib.parse.urlsplit(request.full_url).path
+        endpoint={'/api/v2/oauth':'oauth','/v1/models':'models','/v1/chat/completions':'chat_completions'}.get(path,'other')
+        # All local runs sharing the account ledger share one transport slot.
+        with exclusive_run(self.ledger.path.with_suffix('.http.lock')):
+            self.request_counts[endpoint]=self.request_counts.get(endpoint,0)+1
+            self._emit({'type':'http_request_attempt','endpoint':endpoint,'method':request.get_method()})
+            with self.opener.open(request,timeout=timeout) as response:
+                raw=response.read(4*1024*1024+1)
+                if len(raw)>4*1024*1024:raise APIRequestError('GigaChat response byte limit')
+                data=strict_json(raw.decode('utf-8'))
+                request_id=getattr(response,'headers',{}).get('x-request-id')
         if not isinstance(data,dict):raise ValueError('Response must be an object')
         return data,request_id
 
@@ -134,20 +149,36 @@ class GigaChatClient(ToolCallingClient):
                 if status not in (408,429,500,502,503,504) or attempt==self.config.max_retries:
                     raise APIRequestError('GigaChat OAuth HTTP '+str(status),reason='oauth_http_'+str(status)) from None
                 delay=retry_delay(after,attempt+1)
-            except (urllib.error.URLError,TimeoutError,OSError):
+            except (urllib.error.URLError,TimeoutError,OSError) as error:
+                certificate_error=isinstance(getattr(error,'reason',error),ssl.SSLCertVerificationError)
+                self._emit({'type':'oauth_transport_error','tls_certificate_verification_failed':certificate_error})
+                if certificate_error:raise LLMUnavailable('GigaChat TLS certificate verification failed; configure an official CA bundle') from None
                 if attempt==self.config.max_retries:raise LLMUnavailable('GigaChat OAuth transport failure') from None
                 delay=retry_delay(None,attempt+1)
             except (ValueError,TypeError,KeyError,RecursionError):
                 raise LLMUnavailable('Malformed GigaChat OAuth response; token values suppressed') from None
             self._wait(delay,deadline)
 
-    def check_model(self):
+    def list_models(self):
+        """Authenticated metadata check; never perform inference on listed models."""
         self._ensure_token(None)
         try:
-            data,_=self._read_json(urllib.request.Request(self.config.base_url+'/models',headers={'Authorization':'Bearer '+self._token}),None)
-            available=any(m.get('id')==self.config.model for m in data.get('data',[]))
-        except (urllib.error.URLError,ValueError,OSError):
+            data,_=self._read_json(urllib.request.Request(self.config.base_url.rstrip('/')+'/models',headers={'Authorization':'Bearer '+self._token}),None)
+            models=data.get('data')
+            if not isinstance(models,list) or any(not isinstance(m,dict) or not isinstance(m.get('id'),str) or not m['id'] for m in models):
+                raise ValueError('Invalid model list')
+            ids=[m['id'] for m in models]
+            if len(set(ids))!=len(ids):raise ValueError('Duplicate model IDs')
+        except urllib.error.HTTPError as error:
+            status=error.code;error.close()
+            raise LLMUnavailable('GigaChat model list HTTP '+str(status)) from None
+        except (urllib.error.URLError,ValueError,OSError,TypeError):
             raise LLMUnavailable('GigaChat model check failed') from None
+        self._emit({'type':'model_list','model_ids':ids,'inference_performed':False})
+        return ids
+
+    def check_model(self):
+        available=self.config.model in self.list_models()
         if not available:raise LLMUnavailable('Configured GigaChat model is unavailable')
         return {'model':self.config.model,'available':True,'inference_performed':False}
 
@@ -217,8 +248,9 @@ class GigaChatClient(ToolCallingClient):
                 finish={'function_call':'tool_calls','blacklist':'content_filter','error':'provider_error'}.get(finish,finish)
                 return ChatTurn(message,usage,self.config.model,request_id,finish,charged)
             except urllib.error.HTTPError as error:
-                status=error.code;after=error.headers.get('Retry-After');error.close()
-                self._emit({'type':'api_error','http_status':status,'attempt':attempt+1,'provider':'gigachat'})
+                status=error.code;after=error.headers.get('Retry-After')
+                body=error.read(8193)[:8192].decode('utf-8',errors='replace');error.close()
+                self._emit({'type':'api_error','http_status':status,'attempt':attempt+1,'provider':'gigachat','provider_response_text':body})
                 if status==401 and not refreshed_after_401 and attempt<self.config.max_retries:
                     self._token=None;refreshed_after_401=True
                     continue

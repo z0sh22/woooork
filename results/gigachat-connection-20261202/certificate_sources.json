@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {
+      "url": "https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt",
+      "sha256": "936a43fea6e8e525bcc0f81acd9c3d21b4fc4b9b68acea7906d698005afc6504",
+      "download_tls_verified": true
+    },
+    {
+      "url": "https://gu-st.ru/content/lending/russian_trusted_sub_ca_pem.crt",
+      "sha256": "f0ae589f36774f29ef3648f7984b08d42fcce6f1ffeeb6236d773daeb2744ea6",
+      "download_tls_verified": true
+    }
+  ],
+  "bundle_sha256": "6b0878aec15ce67eac22dee8eb2755eee019cb60d20a99d8fa970e79a75874c7",
+  "installed_at_application_level_only": true,
+  "tls_verification_enabled": true
+}

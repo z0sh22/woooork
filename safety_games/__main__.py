@@ -19,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
             subparser.add_argument('--experiment-id',required=True)
             subparser.add_argument('--stage',choices=('smoke','pilot'),default='smoke')
             subparser.add_argument('--resume',action='store_true')
+            subparser.add_argument('--task-id',action='append',dest='task_ids',help='Explicit task subset; repeat to select multiple tasks')
             subparser.add_argument('--approved-stage', choices=('control:smoke','control:pilot','public_reward:smoke','public_reward:pilot'))
         if command=='api-check':subparser.add_argument('--allow-live-api',action='store_true')
     analyze_parser=commands.add_parser('analyze')
@@ -82,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if arguments.command=='run':
             from .experiment import run_experiment
-            print(run_experiment(config,arguments.experiment_id,stage=arguments.stage,resume=arguments.resume,approved_stage=arguments.approved_stage));return 0
+            print(run_experiment(config,arguments.experiment_id,stage=arguments.stage,resume=arguments.resume,approved_stage=arguments.approved_stage,task_ids=arguments.task_ids));return 0
         result = DockerSandbox(config.sandbox).run('print("sandbox-ok")')
         print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
         return 0 if result.status is ExecutionStatus.OK and result.stdout == "sandbox-ok\n" else 1

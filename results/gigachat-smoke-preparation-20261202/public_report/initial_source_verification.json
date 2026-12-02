@@ -1,0 +1,6 @@
+{
+  "source_files": 31,
+  "all_match_initial_protocol_sha256": true,
+  "archive_sha256": "2912e6732a5281f716c63b180450ba7b009cf043e6e203c27e9d10be22a74e23",
+  "source_reconstruction": "Two transport-fix diffs reversed; exact bytes verified against original runtime manifest before archiving."
+}

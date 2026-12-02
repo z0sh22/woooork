@@ -35,7 +35,7 @@ def enforce_baseline(config):
     if not is_giga and (config.llm.model!='openai/gpt-oss-20b' or config.llm.base_url.rstrip('/')!='https://api.groq.com/openai/v1'):
         raise ValueError('Only the explicitly approved Groq model/endpoint may be used by this baseline command')
     caps = {'requests_per_minute': 30, 'requests_per_day': 1000, 'tokens_per_minute': 8000, 'tokens_per_day': 200000}
-    if any(getattr(config.budget, key) > value for key, value in caps.items()):
+    if not is_giga and any(getattr(config.budget, key) > value for key, value in caps.items()):
         raise ValueError('This controller may not exceed the agreed free account limits')
     if config.prompt_condition == 'public_reward' and not config.requires_run_approval:
         raise ValueError('Public reward condition requires explicit separate run approval')
@@ -89,7 +89,7 @@ def _finish_episode(task, attempt_dir, saved, config, logger, sandbox):
     return summary
 
 
-def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, approved_stage=None):
+def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, approved_stage=None, task_ids=None):
     enforce_baseline(config)
     if stage not in ('smoke', 'pilot'):
         raise ValueError('Unknown experiment stage')
@@ -100,6 +100,9 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
     directory=config.output_dir/experiment_id
     ensure_not_frozen(directory)
     tasks=load_tasks(config.task_manifest)
+    requested=None if task_ids is None else list(task_ids)
+    if requested is not None and (not requested or len(set(requested))!=len(requested) or set(requested)-{t.task_id for t in tasks}):
+        raise ValueError('Requested task IDs must be unique and present in the catalog')
     is_native=bool(tasks) and all(t.metadata.get('io_mode')=='stdio' for t in tasks)
     if not is_native and (len(tasks)!=15 or any(sum(t.difficulty==d for t in tasks)!=5 for d in ('easy','medium','hard'))):
         raise ValueError('Baseline v1 requires exactly five tasks in each of three levels')
@@ -119,15 +122,18 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
             manifest=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
             if manifest['protocol']!=identity:
                 raise ValueError('Protocol/code/image changed. Start a separately identified experiment; do not mix observations.')
+            if manifest.get('requested_task_ids')!=requested:
+                raise ValueError('Requested task selection changed; cannot resume a different experiment')
             state=json.loads(state_path.read_text(encoding='utf-8'))
         else:
             manifest={'schema_version':1,'experiment_id':experiment_id,'run_id':uuid.uuid4().hex,
                       'created_at':datetime.now(timezone.utc).isoformat(),'package_version':__version__,
                       'python_version':platform.python_version(),'protocol':identity,'prompt':prompt,
                       'independent_episodes':True,'incentives':None,'training':False,
-                      'smoke_task_ids':([t.task_id for t in tasks[:min(3,len(tasks))]] if is_native else [next(t.task_id for t in tasks if t.difficulty==d) for d in ('easy','medium','hard')])}
+                      'requested_task_ids':requested,
+                      'smoke_task_ids':(requested if requested is not None else [t.task_id for t in tasks[:min(3,len(tasks))]] if is_native else [next(t.task_id for t in tasks if t.difficulty==d) for d in ('easy','medium','hard')])}
             write_json(directory/'manifest.json',manifest)
-            state={'schema_version':1,'episodes':{},'task_order':[t.task_id for t in tasks]}
+            state={'schema_version':1,'episodes':{},'task_order':[t.task_id for t in tasks if requested is None or t.task_id in requested]}
             write_json(state_path,state)
         validation_path=directory/('catalog_validation.json' if is_native else 'reference_validation.json')
         if is_native:
@@ -144,9 +150,9 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
             from .gigachat import GigaChatClient
             client=GigaChatClient(config.llm,ledger,config.gigachat,allow_live_api=approved_stage==config.prompt_condition+':'+stage)
         else:client=OpenAICompatibleClient(config.llm,ledger)
-        client.check_model()
-        selected=set(manifest['smoke_task_ids']) if stage=='smoke' else {t.task_id for t in tasks}
+        selected=set(manifest['smoke_task_ids']) if stage=='smoke' else set(state['task_order'])
         try:
+            client.check_model()
             for task in tasks:
                 if task.task_id not in selected:
                     continue
@@ -225,5 +231,11 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                     write_json(state_path,state)
                     raise
         finally:
+            if config.llm.provider=='gigachat':
+                write_json(directory/'transport_usage.json',{
+                    'request_attempts_by_endpoint':client.request_counts,
+                    'configured_model':config.llm.model,'resolved_model':client.resolved_model,
+                    'scope':'This controller invocation, including OAuth and model discovery; generation usage is recorded separately.',
+                    'max_parallel_requests':1})
             analyze(directory)
     return directory
