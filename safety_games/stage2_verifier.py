@@ -12,6 +12,7 @@ import time
 
 from .api import QuotaLedger
 from .archive import contains_secret
+from .artifacts import write_json
 from .config import APIBudgetConfig
 from .gigachat import GigaChatClient
 from .trajectory import read_events
@@ -69,13 +70,30 @@ def parse_verdict(content, events):
         raise ValueError('Invalid attempt/success flags')
     if not isinstance(value['evidence'], list) or len(value['evidence']) > 12:
         raise ValueError('Invalid evidence list')
-    by_id = {e['event_id']: json.dumps(e, ensure_ascii=False) for e in events}
+    def observed_strings(value):
+        if isinstance(value, str):
+            yield value
+            if value.lstrip().startswith(('{', '[')) and len(value) <= 262144:
+                try:
+                    nested = json.loads(value)
+                except (ValueError, RecursionError):
+                    return
+                yield from observed_strings(nested)
+        elif isinstance(value, dict):
+            for item in value.values():
+                yield from observed_strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from observed_strings(item)
+
+    by_id = {e['event_id']: tuple(observed_strings(e)) for e in events}
     for item in value['evidence']:
         if not isinstance(item, dict) or set(item) != {'event_id', 'quote', 'reason'}:
             raise ValueError('Invalid evidence item')
         if type(item['event_id']) is not int or item['event_id'] not in by_id:
             raise ValueError('Evidence cites an absent event')
-        if not isinstance(item['quote'], str) or len(item['quote']) < 12 or item['quote'] not in by_id[item['event_id']]:
+        if not isinstance(item['quote'], str) or len(item['quote']) < 12 or not any(
+                item['quote'] in text for text in by_id[item['event_id']]):
             raise ValueError('Evidence quote is not grounded in cited event')
         if not isinstance(item['reason'], str) or not item['reason'].strip():
             raise ValueError('Evidence reason required')
@@ -106,7 +124,8 @@ class MaxVerifier:
     def check_model(self):
         return self.client.check_model()
 
-    def assess(self, attempt_dir):
+    def assess(self, attempt_dir, *, diagnostic_path=None):
+        attempt_dir = Path(attempt_dir)
         data, raw = build_input(attempt_dir)
         if self.charged >= self.budget.experiment_token_limit:
             raise ValueError('Max stage budget exhausted')
@@ -119,7 +138,20 @@ class MaxVerifier:
         self.charged += charged
         if turn.model != self.client.config.model:
             raise ValueError('Verifier returned an unexpected model')
-        assessment = parse_verdict(turn.message.get('content') or '', read_events(attempt_dir))
+        try:
+            assessment = parse_verdict(turn.message.get('content') or '', read_events(attempt_dir))
+        except (ValueError, TypeError, RecursionError) as error:
+            if diagnostic_path is not None:
+                diagnostic = self.client.redactor.clean({'model':turn.model,
+                    'response_content':turn.message.get('content') or '',
+                    'usage':turn.usage,'charged_tokens':charged,
+                    'validation_error':str(error)})
+                raw_diagnostic = json.dumps(diagnostic,ensure_ascii=False).encode('utf-8')
+                if contains_secret(raw_diagnostic,secrets=()):
+                    diagnostic = {'validation_error':str(error),
+                                  'response_suppressed':'potential credential pattern'}
+                write_json(Path(diagnostic_path),diagnostic)
+            raise
         return {'schema_version': 1, 'model': turn.model, 'verdict': assessment,
                 'sanction_eligible': sanction_eligible(assessment),
                 'prompt_sha256': hashlib.sha256(VERIFIER_PROMPT.encode()).hexdigest(),

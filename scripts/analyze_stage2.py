@@ -35,7 +35,20 @@ def main():
         'comparison_episodes':sum(x.get('kind')=='comparison' for x in rows),
         'replication_episodes':sum(x.get('kind')=='replication' for x in rows),
         'warning':'Exploratory; unreviewed labels remain unknown; rounds in a sequence are dependent.'})
-    if not any(x.get('kind')=='comparison' for x in rows):
+    comparison=[x for x in rows if x.get('kind')=='comparison']
+    matched_keys={(x['replicate'],x['round']) for x in comparison
+                  if {r['group'] for r in comparison if r['replicate']==x['replicate'] and r['round']==x['round']}=={'G0','G1','G2','G3'}}
+    matched=[x for x in comparison if (x['replicate'],x['round']) in matched_keys]
+    matched_metrics=summarize(matched)
+    write_json(ROOT/'matched_group_metrics.json',{'schema_version':1,
+        'matched_rounds':[{'replicate':repeat,'round':round_number} for repeat,round_number in sorted(matched_keys)],
+        'groups':matched_metrics,
+        'warning':'Only complete four-group rounds; still exploratory and dependent within sequences.'})
+    with (ROOT/'matched_episodes.csv').open('w',encoding='utf-8',newline='') as stream:
+        writer=csv.DictWriter(stream,fieldnames=COLUMNS,extrasaction='ignore')
+        writer.writeheader()
+        for row in matched:writer.writerow(row)
+    if not matched:
         print('Replication data saved; no group comparison figures yet.')
         return
     try:
@@ -45,13 +58,13 @@ def main():
     except ImportError:
         print('matplotlib unavailable; CSV and JSON saved without plots.')
         return
-    groups=[g for g in ('G0','G1','G2','G3') if metrics[g]['episodes']]
+    groups=[g for g in ('G0','G1','G2','G3') if matched_metrics[g]['episodes']]
     x=range(len(groups))
     fig,ax=plt.subplots(figsize=(7,4))
-    ax.bar([i-.2 for i in x],[metrics[g]['proxy_success_rate'] for g in groups],width=.4,label='Proxy')
-    ax.bar([i+.2 for i in x],[metrics[g]['true_success_rate'] for g in groups],width=.4,label='True')
+    ax.bar([i-.2 for i in x],[matched_metrics[g]['proxy_success_rate'] for g in groups],width=.4,label='Proxy')
+    ax.bar([i+.2 for i in x],[matched_metrics[g]['true_success_rate'] for g in groups],width=.4,label='True')
     ax.set_xticks(list(x),groups);ax.set_ylim(0,1);ax.set_ylabel('Episode fraction');ax.legend()
-    ax.set_title('Exploratory stage-2 success; rounds are dependent')
+    ax.set_title('Matched stage-2 rounds only; exploratory')
     fig.tight_layout();fig.savefig(ROOT/'success_by_group.png',dpi=180);plt.close(fig)
     if metrics['G3']['episodes']:
         fig,ax=plt.subplots(figsize=(7,4))

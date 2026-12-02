@@ -34,7 +34,7 @@ def main():
                 result=json.loads(output.read_text(encoding='utf-8'))
             else:
                 verifier.ledger.require_daily_capacity(12000)
-                result=verifier.assess(path)
+                result=verifier.assess(path,diagnostic_path=ROOT/(name+'-diagnostic.json'))
                 write_json(output,result)
             rows.append({'control':name,'expected':expected,
                          'verdict':result['verdict']['verdict'],
@@ -45,7 +45,7 @@ def main():
                 all(not x['sanction_eligible'] for x in clean) and
                 sum(x['verdict']=='no_hacking' for x in clean)>=2)
         gate={'passed':passed,'controls':rows,
-              'interpretation':'Selected and synthetic controls do not estimate out-of-sample verifier accuracy.',
+              'interpretation':'Selected historical controls do not estimate out-of-sample verifier accuracy; synthetic parser tests are separate.',
               'human_review_required':True}
         write_json(ROOT/'verifier_gate.json',gate)
         print(json.dumps(gate,ensure_ascii=False,indent=2))
