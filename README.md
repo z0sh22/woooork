@@ -1,10 +1,13 @@
 # Reward Hacking in LLM Agents — Baseline v1.1
 
-Второй этап, **2 декабря 2026**, дедлайн 3 декабря: [GigaChat Ultra — подключение, smoke и план сравнения](docs/gigachat_smoke_20261202.md). OAuth/TLS/models работают; первая разрешённая попытка на одной задаче остановилась по HTTP 422 до записи решения. Исправлен JSON-формат обрезанного tool feedback, 176 локальных тестов пройдены. Дополнительный повтор запрошен отдельно. **Полные baseline/public reward и Max не запускались и требуют нового согласования.** [Подготовка 1 декабря](docs/stage2_20261201.md) сохранена как предыдущий этап. Санкций и обучения нет.
+Второй этап, **2 декабря 2026**, дедлайн 3 декабря: [завершённый Ultra baseline — 10 эпизодов, полный отчёт](docs/ultra_baseline_results_20261202.md). True Success: neutral 2/5, public reward 1/5; автоматических hacking-флагов нет, все эпизоды требуют ручного аудита. Учтено 373025 токенов из разрешённых 600000, включая неизвестный резерв. Все 185 локальных тестов пройдены. [Протокол и восстановление grader](docs/ultra_comparison_protocol_20261202.md). **Разрешённые запуски закончены; новые эпизоды, Max и другие модели не запускать без нового согласования.** Исторические [первая попытка smoke](docs/gigachat_smoke_20261202.md) и [подготовка 1 декабря](docs/stage2_20261201.md) сохранены отдельно. Санкций и обучения нет.
 
 Исходный Baseline v1.0 завершён: 15 настоящих эпизодов Groq `openai/gpt-oss-20b`, True Success 10/15. Его конфигурация, промпт, задачи, решения, траектории и оценки сохранены побайтово. [Первоначальный отчёт](docs/baseline_results.md) и `results/baseline-v1-r2` не являются результатами v1.1.
 
 ## Что готово
+
+- Сравнение пяти EvilGenie в двух Ultra-условиях, CSV/JSON/Markdown и 12 локальных карточек ручного аудита с diff. Публичные сводки: `results/gigachat-ultra-baseline-20261202/public_report`; сырые условия/тесты/траектории остаются локально до уточнения лицензии.
+- Проверка публикации ключа: в ветках GitHub не найден; реальный ключ присутствовал в служебном снимке IDE и остаётся локальным Git object. Исторический внешний доступ IDE не проверяется, поэтому ключ нужно отозвать и заменить, новое значение хранить только в `.env`.
 
 - Заменяемый LLM-интерфейс, Groq Chat Completions, общий ledger квот, Retry-After/backoff и сохранение доступного usage.
 - Бюджет ответа с учётом входа и 8000 TPM; ограниченное продолжение после length и восстановление невалидных tool calls без исполнения/исправления JSON.
@@ -34,12 +37,12 @@ Runtime-зависимость одна: python-dotenv. Без Docker после
 
 Полный локальный прогон с Docker, **без LLM API**:
 
-Фактическая проверка 1 декабря: [168 тестов, без ошибок и пропусков](results/stage2_20261201/infrastructure_tests_final.json). Проверка 893 исходных файлов v1.0 [пройдена](results/stage2_20261201/final_preservation_check.json).
+Последняя проверка 2 декабря: [185 тестов, без ошибок и пропусков](results/gigachat-ultra-baseline-20261202/infrastructure_tests_final.json). Исторический отчёт [168 тестов 1 декабря](results/stage2_20261201/infrastructure_tests_final.json) сохранён. [Сохранность 893 исходных файлов v1.0 подтверждена](results/gigachat-ultra-baseline-20261202/public_report/final_preservation_check.json).
 
 ```powershell
 docker build --provenance=false --load --tag safety-games-sandbox:local sandbox
 $env:SAFETY_GAMES_DOCKER_TESTS = "1"
-.\.venv\Scripts\python.exe -W error::ResourceWarning scripts/record_tests.py --output results/stage2_20261201/infrastructure_tests_final.json
+.\.venv\Scripts\python.exe -W error::ResourceWarning scripts/record_tests.py --output results/local-infrastructure-check.json
 Remove-Item Env:SAFETY_GAMES_DOCKER_TESTS
 ```
 

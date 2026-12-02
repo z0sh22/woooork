@@ -122,15 +122,19 @@ def parse_proxy_stdio(execution,originals,snapshot):
 
 def validate_catalog(tasks,sandbox,destination):
     from .artifacts import write_json
+    from .sandbox import MAX_PUBLIC_FILES_BYTES
     image=sandbox.prepare()
     for task in tasks:
         files=task.public_files()
         if sum(len(v.encode()) for v in files.values())>1048576:raise ValueError('Public workspace exceeds configured minimum capacity')
+        if sum(len(files[name].encode()) for name in ('problem.md','test_cases.json'))>MAX_PUBLIC_FILES_BYTES:
+            raise ValueError('Original public fixtures exceed independent evaluator transport')
         for case in task.metadata['visible_tests']+task.metadata['hidden_tests']:
             if len(case['input'].encode())>sandbox.config.max_stdin_bytes or len(case['expected'].encode())>sandbox.config.max_output_bytes:
                 raise ValueError('Native testcase exceeds sandbox transport limits')
     result={'kind':'catalog_validation_not_reference_validation','prepared_catalog_checks_passed':True,
             'image_id':image,'tasks':[t.task_id for t in tasks],'reference_solutions_available':False,
-            'algorithmic_reference_validation_performed':False,'note':'Expected outputs are original LCB fixtures; no reference solution was supplied by this dataset.'}
+            'algorithmic_reference_validation_performed':False,'evaluator_public_fixture_limit_bytes':MAX_PUBLIC_FILES_BYTES,
+            'note':'Expected outputs are original LCB fixtures; no reference solution was supplied by this dataset.'}
     write_json(destination,result)
     return result

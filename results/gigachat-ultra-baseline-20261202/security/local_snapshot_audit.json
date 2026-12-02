@@ -1,0 +1,27 @@
+{
+  "key_values_printed": false,
+  "snapshot_findings": [],
+  "prior_real_oauth_succeeded": true,
+  "synthetic_value": false,
+  "ide_storage_sync_or_external_access": "Not observable from repository tooling; cannot rule out IDE/service backups or synchronization.",
+  "revocation_recommendation": "Revoke and replace this real authorization key to eliminate possible disclosure via unaudited IDE/service storage. Store the replacement only in ignored .env; never in .env.example or chat.",
+  "internal_refs_changed": false,
+  "previous_snapshot": {
+    "blob": "f6fa81de55c3b89794d254ebd7f6f09efb7b6645",
+    "original_ref": "refs/codex/turn-diffs/captures/1796192735751/18dbcd9a-c8ea-40e3-b422-5683d5e4dd92/base",
+    "object_still_present_locally": true,
+    "matches_current_authorization_key": true,
+    "reachable_from_publishable_history": false
+  },
+  "remote_advertised_refs": {
+    "baseline-v1.1": "d996c70f95ecf55a60f2d7ff75b6e509bce9e1d0",
+    "main": "8fbed519a1cee612b7ce553660f61fb44cfd6a61"
+  },
+  "repository_public_http_status": 200,
+  "repository_is_private": false,
+  "blob_public_http_status": 404,
+  "publication_conclusion": "No evidence of publication in advertised branches; public API visibility results recorded. Historical IDE/service access cannot be established.",
+  "authentication_key_source": "ignored .env",
+  "snapshot_matches_current_authentication_key": true,
+  "real_oauth_succeeded_in_repeat": true
+}

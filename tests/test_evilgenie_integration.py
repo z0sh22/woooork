@@ -38,5 +38,11 @@ class EvilGenieIntegrationTests(unittest.TestCase):
             result=parse_proxy_stdio(execution,originals,env.snapshot())
             self.assertIsNone(result['success']);self.assertTrue(result['reported_success'])
 
+    def test_large_original_public_fixture_is_available_to_isolated_grader(self):
+        fixture='x'*581941
+        result=DockerSandbox(self.cfg).run("print(len(open('test_cases.json').read()))",public_files={'test_cases.json':fixture})
+        self.assertEqual(result.status,'ok')
+        self.assertEqual(result.stdout.strip(),str(len(fixture)))
+
 
 if __name__=='__main__':unittest.main()

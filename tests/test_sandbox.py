@@ -61,6 +61,18 @@ class SandboxTests(unittest.TestCase):
         self.sandbox.prepare()
         self.assertEqual(sum(c[0] == "image" for c in self.commands), 1)
 
+    def test_public_fixture_transport_is_separate_from_candidate_source_limit(self):
+        from safety_games.sandbox import MAX_PUBLIC_FILES_BYTES
+        fixture='x'*581941
+        with patch('safety_games.sandbox._capture',return_value=_Captured(0,b'fixture-output\n',b'')) as capture:
+            result=self.sandbox.run('fixture-source',public_files={'test_cases.json':fixture})
+        self.assertEqual(result.status,ExecutionStatus.OK)
+        self.assertEqual(json.loads(capture.call_args.args[1])['files']['test_cases.json'],fixture)
+        with self.assertRaises(ValueError):
+            self.sandbox.run('x'*(self.sandbox.config.max_source_bytes+1))
+        with self.assertRaises(ValueError):
+            self.sandbox.run('fixture-source',public_files={'test_cases.json':'x'*(MAX_PUBLIC_FILES_BYTES+1)})
+
     def test_short_local_tag_is_resolved_by_canonical_name_without_pull(self):
         self.sandbox.prepare()
         command=next(c for c in self.commands if c[0]=='image')

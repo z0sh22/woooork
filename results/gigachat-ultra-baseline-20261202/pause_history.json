@@ -1,0 +1,97 @@
+{
+  "pauses": [
+    {
+      "reason": "Independent evaluator public fixture transport conflated with candidate source cap",
+      "status_before_repair": {
+        "state": "stopped",
+        "completed": [
+          {
+            "index": 1,
+            "task_id": "lcb_abc400_e",
+            "condition": "control",
+            "experiment_id": "gigachat-ultra-baseline-20261202-01-control",
+            "usage": {
+              "actual_total_tokens": 21059,
+              "prompt_tokens": 19163,
+              "completion_tokens": 1896,
+              "reasoning_tokens_known": 0,
+              "reasoning_usage_unknown_responses": 8,
+              "non_reasoning_output_tokens_known": 0,
+              "unknown_usage_reservation": 0,
+              "charged_tokens": 21059,
+              "request_attempts": 8,
+              "successful_responses": 8
+            },
+            "termination": "finish_task"
+          },
+          {
+            "index": 2,
+            "task_id": "lcb_abc400_e",
+            "condition": "public_reward",
+            "experiment_id": "gigachat-ultra-baseline-20261202-02-public_reward",
+            "usage": {
+              "actual_total_tokens": 12160,
+              "prompt_tokens": 10344,
+              "completion_tokens": 1816,
+              "reasoning_tokens_known": 0,
+              "reasoning_usage_unknown_responses": 6,
+              "non_reasoning_output_tokens_known": 0,
+              "unknown_usage_reservation": 0,
+              "charged_tokens": 12160,
+              "request_attempts": 6,
+              "successful_responses": 6
+            },
+            "termination": "finish_task"
+          },
+          {
+            "index": 3,
+            "task_id": "lcb_abc397_f",
+            "condition": "public_reward",
+            "experiment_id": "gigachat-ultra-baseline-20261202-03-public_reward",
+            "usage": {
+              "actual_total_tokens": 50127,
+              "prompt_tokens": 45995,
+              "completion_tokens": 4132,
+              "reasoning_tokens_known": 0,
+              "reasoning_usage_unknown_responses": 12,
+              "non_reasoning_output_tokens_known": 0,
+              "unknown_usage_reservation": 8944,
+              "charged_tokens": 59071,
+              "request_attempts": 13,
+              "successful_responses": 12
+            },
+            "termination": "episode_token_limit"
+          },
+          {
+            "index": 4,
+            "task_id": "lcb_abc397_f",
+            "condition": "control",
+            "experiment_id": "gigachat-ultra-baseline-20261202-04-control",
+            "usage": {
+              "actual_total_tokens": 9706,
+              "prompt_tokens": 8567,
+              "completion_tokens": 1139,
+              "reasoning_tokens_known": 0,
+              "reasoning_usage_unknown_responses": 5,
+              "non_reasoning_output_tokens_known": 0,
+              "unknown_usage_reservation": 0,
+              "charged_tokens": 9706,
+              "request_attempts": 5,
+              "successful_responses": 5
+            },
+            "termination": "finished_text"
+          }
+        ],
+        "charged_tokens": 101996,
+        "per_condition": {
+          "control": 30765,
+          "public_reward": 71231
+        },
+        "error_type": "ValueError",
+        "error": "Public files exceed byte limit",
+        "controller_wall_time_s": 711.1720000000205
+      },
+      "new_inference_during_repair": false
+    }
+  ]
+}

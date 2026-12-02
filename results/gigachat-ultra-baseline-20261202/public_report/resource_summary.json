@@ -1,0 +1,21 @@
+{
+  "baseline_known_tokens": 354160,
+  "baseline_unknown_usage_reservation": 18865,
+  "baseline_charged_tokens": 373025,
+  "baseline_generation_attempts": 90,
+  "baseline_http_attempts": 110,
+  "baseline_agent_wall_time_s": 1201.8610000000917,
+  "baseline_controller_time_sum_s": 1796.144544999942,
+  "baseline_wall_including_repair_pause_s": 2697.309233,
+  "controller_time_note": "Episode 5 includes timestamp-derived initial phase and measured evaluation repair; excludes repair pause.",
+  "retry_smoke_known_tokens": 38410,
+  "retry_smoke_unknown_reservation": 0,
+  "retry_smoke_generation_attempts": 12,
+  "retry_smoke_http_attempts": 14,
+  "previous_failed_smoke_known_tokens": 3839,
+  "previous_failed_smoke_unknown_reservation": 9373,
+  "baseline_plus_both_smoke_charged_tokens": 424647,
+  "new_model_episodes": 11,
+  "baseline_episodes": 10,
+  "evaluation_only_repair_new_model_requests": 0
+}

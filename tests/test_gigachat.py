@@ -122,6 +122,13 @@ class GigaChatTests(unittest.TestCase):
         turn=client.complete([],TOOL_DEFINITIONS)
         with self.assertRaises(ValueError):validate_tool_calls(turn.message['tool_calls'])
 
+    def test_provider_code_content_is_not_unescaped_or_repaired(self):
+        source=r'sys.stdout.write(\"\\n\")'
+        client=self.client(oauth(),response({'name':'write_file','arguments':{'path':'solution.py','content':source}},finish='function_call'))
+        turn=client.complete([],TOOL_DEFINITIONS)
+        args=json.loads(turn.message['tool_calls'][0]['function']['arguments'])
+        self.assertEqual(args['content'],source)
+
     def test_builtin_tools_and_bad_endpoint_are_refused(self):
         client=self.client()
         with self.assertRaises(LLMError):client.complete([],[{'type':'browser_search'}])

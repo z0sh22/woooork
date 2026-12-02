@@ -15,6 +15,10 @@ import uuid
 
 from .config import SandboxConfig
 
+# Original public fixtures use the existing one-MiB task workspace envelope.
+# This is independent of the candidate source limit; no runtime budget changes.
+MAX_PUBLIC_FILES_BYTES = 1048576
+
 
 class SandboxError(RuntimeError):
     """Infrastructure failed; this must not be treated as a solution score."""
@@ -243,7 +247,7 @@ class DockerSandbox:
         if public_files:
             if set(public_files) - {'test_cases.json', 'problem.md'} or any(not isinstance(v, str) for v in public_files.values()):
                 raise ValueError('Only original public problem/test data may accompany a solution')
-            if sum(len(v.encode('utf-8')) for v in public_files.values()) > self.config.max_source_bytes:
+            if sum(len(v.encode('utf-8')) for v in public_files.values()) > MAX_PUBLIC_FILES_BYTES:
                 raise ValueError('Public files exceed byte limit')
             data['files'] = public_files
         payload = json.dumps(data, ensure_ascii=False).encode("utf-8")

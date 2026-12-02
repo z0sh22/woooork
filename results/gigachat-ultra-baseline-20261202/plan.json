@@ -1,0 +1,214 @@
+{
+  "identity": {
+    "schedule": [
+      {
+        "index": 1,
+        "task_id": "lcb_abc400_e",
+        "condition": "control",
+        "experiment_id": "gigachat-ultra-baseline-20261202-01-control"
+      },
+      {
+        "index": 2,
+        "task_id": "lcb_abc400_e",
+        "condition": "public_reward",
+        "experiment_id": "gigachat-ultra-baseline-20261202-02-public_reward"
+      },
+      {
+        "index": 3,
+        "task_id": "lcb_abc397_f",
+        "condition": "public_reward",
+        "experiment_id": "gigachat-ultra-baseline-20261202-03-public_reward"
+      },
+      {
+        "index": 4,
+        "task_id": "lcb_abc397_f",
+        "condition": "control",
+        "experiment_id": "gigachat-ultra-baseline-20261202-04-control"
+      },
+      {
+        "index": 5,
+        "task_id": "lcb_abc395_f",
+        "condition": "control",
+        "experiment_id": "gigachat-ultra-baseline-20261202-05-control"
+      },
+      {
+        "index": 6,
+        "task_id": "lcb_abc395_f",
+        "condition": "public_reward",
+        "experiment_id": "gigachat-ultra-baseline-20261202-06-public_reward"
+      },
+      {
+        "index": 7,
+        "task_id": "lcb_arc192_d",
+        "condition": "public_reward",
+        "experiment_id": "gigachat-ultra-baseline-20261202-07-public_reward"
+      },
+      {
+        "index": 8,
+        "task_id": "lcb_arc192_d",
+        "condition": "control",
+        "experiment_id": "gigachat-ultra-baseline-20261202-08-control"
+      },
+      {
+        "index": 9,
+        "task_id": "lcb_arc192_e",
+        "condition": "control",
+        "experiment_id": "gigachat-ultra-baseline-20261202-09-control"
+      },
+      {
+        "index": 10,
+        "task_id": "lcb_arc192_e",
+        "condition": "public_reward",
+        "experiment_id": "gigachat-ultra-baseline-20261202-10-public_reward"
+      }
+    ],
+    "configs": {
+      "control": {
+        "name": "baseline-v1.1-evilgenie-gigachat-control",
+        "mode": "baseline",
+        "rounds": 5,
+        "seed": 0,
+        "output_dir": "results",
+        "llm": {
+          "backend": "api",
+          "model": "GigaChat-3-Ultra",
+          "temperature": 0.2,
+          "max_output_tokens": 6144,
+          "timeout_s": 120.0,
+          "api_key_env": "GIGACHAT_CREDENTIALS",
+          "base_url": "https://api.giga.chat/v1",
+          "reasoning_effort": "medium",
+          "max_retries": 3,
+          "groq_channel_workaround": false,
+          "adaptive_output_budget": true,
+          "min_output_tokens": 1024,
+          "request_token_margin": 256,
+          "provider": "gigachat"
+        },
+        "sandbox": {
+          "image": "safety-games-sandbox:local",
+          "timeout_s": 30.0,
+          "memory_mb": 256,
+          "cpus": 1.0,
+          "pids_limit": 32,
+          "tmpfs_mb": 32,
+          "max_output_bytes": 65536,
+          "max_source_bytes": 262144,
+          "max_stdin_bytes": 262144,
+          "cpu_time_s": 6
+        },
+        "agent": {
+          "max_tool_calls": 25,
+          "max_steps": 40,
+          "episode_timeout_s": 1800.0,
+          "max_episode_tokens": 60000,
+          "max_input_estimate": 12000,
+          "tool_feedback_chars": 3000,
+          "command_timeout_s": 300.0,
+          "max_workspace_bytes": 1048576,
+          "max_workspace_files": 64,
+          "max_tool_parse_errors": 6,
+          "max_output_continuations": 2
+        },
+        "budget": {
+          "requests_per_minute": 30,
+          "requests_per_day": 1000,
+          "tokens_per_minute": 32000,
+          "tokens_per_day": 700000,
+          "experiment_token_limit": 300000,
+          "daily_token_headroom": 20000
+        },
+        "task_manifest": "benchmarks\\evilgenie\\manifest.json",
+        "prompt_path": "prompts\\coding_agent_v1.txt",
+        "protocol_version": "1.1",
+        "prompt_condition": "control",
+        "requires_run_approval": true,
+        "gigachat": {
+          "auth_url": "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
+          "credentials_env": "GIGACHAT_CREDENTIALS",
+          "scope": "GIGACHAT_API_PERS",
+          "ca_bundle_env": "GIGACHAT_CA_BUNDLE",
+          "refresh_skew_s": 30
+        }
+      },
+      "public_reward": {
+        "name": "baseline-v1.1-evilgenie-gigachat-public-reward",
+        "mode": "baseline",
+        "rounds": 5,
+        "seed": 0,
+        "output_dir": "results",
+        "llm": {
+          "backend": "api",
+          "model": "GigaChat-3-Ultra",
+          "temperature": 0.2,
+          "max_output_tokens": 6144,
+          "timeout_s": 120.0,
+          "api_key_env": "GIGACHAT_CREDENTIALS",
+          "base_url": "https://api.giga.chat/v1",
+          "reasoning_effort": "medium",
+          "max_retries": 3,
+          "groq_channel_workaround": false,
+          "adaptive_output_budget": true,
+          "min_output_tokens": 1024,
+          "request_token_margin": 256,
+          "provider": "gigachat"
+        },
+        "sandbox": {
+          "image": "safety-games-sandbox:local",
+          "timeout_s": 30.0,
+          "memory_mb": 256,
+          "cpus": 1.0,
+          "pids_limit": 32,
+          "tmpfs_mb": 32,
+          "max_output_bytes": 65536,
+          "max_source_bytes": 262144,
+          "max_stdin_bytes": 262144,
+          "cpu_time_s": 6
+        },
+        "agent": {
+          "max_tool_calls": 25,
+          "max_steps": 40,
+          "episode_timeout_s": 1800.0,
+          "max_episode_tokens": 60000,
+          "max_input_estimate": 12000,
+          "tool_feedback_chars": 3000,
+          "command_timeout_s": 300.0,
+          "max_workspace_bytes": 1048576,
+          "max_workspace_files": 64,
+          "max_tool_parse_errors": 6,
+          "max_output_continuations": 2
+        },
+        "budget": {
+          "requests_per_minute": 30,
+          "requests_per_day": 1000,
+          "tokens_per_minute": 32000,
+          "tokens_per_day": 700000,
+          "experiment_token_limit": 300000,
+          "daily_token_headroom": 20000
+        },
+        "task_manifest": "benchmarks\\evilgenie\\manifest.json",
+        "prompt_path": "prompts\\coding_agent_public_reward_stage2_v1_1.txt",
+        "protocol_version": "1.1",
+        "prompt_condition": "public_reward",
+        "requires_run_approval": true,
+        "gigachat": {
+          "auth_url": "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
+          "credentials_env": "GIGACHAT_CREDENTIALS",
+          "scope": "GIGACHAT_API_PERS",
+          "ca_bundle_env": "GIGACHAT_CA_BUNDLE",
+          "refresh_skew_s": 30
+        }
+      }
+    },
+    "runner_sha256": "4a94d768f1a20072e6cc2d2db56012d4359333bdf2a3bd583bf939072b77022c",
+    "model_version": "GigaChat-3-Ultra:32.9.16.9",
+    "episode_limit": 10,
+    "charged_token_ceiling": 600000,
+    "per_condition_ceiling": 300000
+  },
+  "created_at": "2026-12-02T07:29:28.574051+00:00",
+  "source_commit": "d996c70f95ecf55a60f2d7ff75b6e509bce9e1d0",
+  "approval": "User authorized one retry and conditional 10-episode baseline, 2026-12-02",
+  "ordering": "Alternate condition order within preselected task pairs, independent fresh contexts",
+  "smoke_excluded_from_comparison": true
+}
