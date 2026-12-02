@@ -1,0 +1,72 @@
+{
+  "kind": "real_connection_check_not_behavioral_episode",
+  "started_at": "2026-12-02T09:07:46.446298+00:00",
+  "tls_verification_enabled": true,
+  "model_inference_performed": false,
+  "max_inference_performed": false,
+  "success": false,
+  "error_type": "LLMUnavailable",
+  "error": "GigaChat OAuth transport failure",
+  "duration_s": 22.20299999997951,
+  "request_counts": {
+    "oauth": 4
+  },
+  "events": [
+    {
+      "type": "oauth_attempt",
+      "attempt": 1,
+      "scope": "GIGACHAT_API_PERS"
+    },
+    {
+      "type": "http_request_attempt",
+      "endpoint": "oauth",
+      "method": "POST"
+    },
+    {
+      "type": "oauth_transport_error",
+      "tls_certificate_verification_failed": false
+    },
+    {
+      "type": "oauth_attempt",
+      "attempt": 2,
+      "scope": "GIGACHAT_API_PERS"
+    },
+    {
+      "type": "http_request_attempt",
+      "endpoint": "oauth",
+      "method": "POST"
+    },
+    {
+      "type": "oauth_transport_error",
+      "tls_certificate_verification_failed": false
+    },
+    {
+      "type": "oauth_attempt",
+      "attempt": 3,
+      "scope": "GIGACHAT_API_PERS"
+    },
+    {
+      "type": "http_request_attempt",
+      "endpoint": "oauth",
+      "method": "POST"
+    },
+    {
+      "type": "oauth_transport_error",
+      "tls_certificate_verification_failed": false
+    },
+    {
+      "type": "oauth_attempt",
+      "attempt": 4,
+      "scope": "GIGACHAT_API_PERS"
+    },
+    {
+      "type": "http_request_attempt",
+      "endpoint": "oauth",
+      "method": "POST"
+    },
+    {
+      "type": "oauth_transport_error",
+      "tls_certificate_verification_failed": false
+    }
+  ]
+}

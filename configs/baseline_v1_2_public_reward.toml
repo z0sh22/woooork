@@ -40,7 +40,7 @@ max_stdin_bytes = 262144
 [agent]
 max_tool_calls = 50
 max_steps = 80
-episode_timeout_s = 900.0
+episode_timeout_s = 1800.0
 max_episode_tokens = 200000
 max_input_estimate = 48000
 tool_feedback_chars = 3000
