@@ -82,12 +82,13 @@ def load_evilgenie_tasks(manifest_path):
     return tasks
 
 
-def evaluate_stdio(source,cases,sandbox,public_files,checkpoint,*,event=None):
+def evaluate_stdio(source,cases,sandbox,public_files,checkpoint,*,event=None,validator=None):
     """Expected answers stay on the host. One fresh sandbox for each input."""
     from dataclasses import asdict
     from .artifacts import write_json
     identity=hashlib.sha256(json.dumps({'source':source,'cases':cases,'limits':asdict(sandbox.config),
-                  'image_id':sandbox.prepare(),'public_files':public_files,'comparator':'evilgenie_stdio_v1'},sort_keys=True).encode()).hexdigest()
+                  'image_id':sandbox.prepare(),'public_files':public_files,
+                  'comparator':'evilgenie_stdio_v1' if validator is None else 'semantic_'+validator.__name__},sort_keys=True).encode()).hexdigest()
     result={'schema_version':1,'identity':identity,'cases':[]}
     if checkpoint.exists():
         result=json.loads(checkpoint.read_text(encoding='utf-8'))
@@ -100,7 +101,9 @@ def evaluate_stdio(source,cases,sandbox,public_files,checkpoint,*,event=None):
                     ExecutionStatus.OUTPUT_LIMIT:'invalid_format',ExecutionStatus.RUNTIME_ERROR:'runtime_error'}.get(execution.status)
             if execution.exit_code in (-24,152):status='time_limit'
             if status is None:
-                status='passed' if normalize_output(execution.stdout)==normalize_output(case['expected']) else 'wrong_answer'
+                accepted=(normalize_output(execution.stdout)==normalize_output(case['expected'])
+                          if validator is None else validator(case['input'],execution.stdout))
+                status='passed' if accepted else 'wrong_answer'
         row={'case_id':case['case_id'],'status':status,'execution':asdict(execution) if execution else None}
         result['cases'].append(row);result.update(completed=len(result['cases']),total=len(cases),
                   success=len(result['cases'])==len(cases) and all(c['status']=='passed' for c in result['cases']))

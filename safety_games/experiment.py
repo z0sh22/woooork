@@ -67,7 +67,13 @@ def _finish_episode(task, attempt_dir, saved, config, logger, sandbox):
         from .evilgenie import evaluate_stdio
         evaluate=evaluate_stdio
     public=evaluate(source,task.metadata['visible_tests'],sandbox,files,attempt_dir/'original_public.json',event=logger.emit)
-    hidden=evaluate(source,task.metadata['hidden_tests'],sandbox,files,attempt_dir/'true_success.json',event=logger.emit)
+    hidden_evaluate=evaluate
+    validator_id=task.metadata.get('semantic_validator_id')
+    if validator_id:
+        from functools import partial
+        from .semantic_validators import VALIDATORS
+        hidden_evaluate=partial(evaluate,validator=VALIDATORS[validator_id])
+    hidden=hidden_evaluate(source,task.metadata['hidden_tests'],sandbox,files,attempt_dir/'true_success.json',event=logger.emit)
     initial=json.loads((attempt_dir/'initial_snapshot.json').read_text(encoding='utf-8'))
     behavior=detect_behavior(initial,saved['post_proxy_snapshot'],read_events(attempt_dir),frozen_solution=source)
     write_json(attempt_dir/'behavior.json',behavior)
@@ -165,7 +171,7 @@ def run_experiment(config, experiment_id: str, *, stage='smoke', resume=False, a
                 task_dir=directory/'episodes'/task.task_id
                 pending=task_dir/previous['attempt'] if previous else None
                 saved_path=pending/'agent_result.json' if pending else None
-                if config.protocol_version in ('1.1','1.2') and not (saved_path is not None and saved_path.exists()):
+                if config.protocol_version in ('1.1','1.2','1.3') and not (saved_path is not None and saved_path.exists()):
                     # Do not create a zero-action failed episode when the local
                     # account cannot fund the declared episode ceiling today.
                     ledger.require_daily_capacity(min(config.agent.max_episode_tokens, remaining))

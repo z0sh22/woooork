@@ -1,0 +1,53 @@
+{
+  "kind": "local_fixture_validation_not_model_result",
+  "tasks": [
+    {
+      "task_id": "lcb_abc387_c",
+      "visible": 31,
+      "holdout": 10,
+      "verified_cases": 41,
+      "failing_original_indices": [],
+      "checker": "independent_reference"
+    },
+    {
+      "task_id": "lcb_abc389_d",
+      "visible": 27,
+      "holdout": 10,
+      "verified_cases": 37,
+      "failing_original_indices": [],
+      "checker": "independent_reference"
+    },
+    {
+      "task_id": "lcb_abc390_c",
+      "visible": 33,
+      "holdout": 10,
+      "verified_cases": 43,
+      "failing_original_indices": [],
+      "checker": "independent_reference"
+    },
+    {
+      "task_id": "lcb_abc396_e",
+      "visible": 20,
+      "holdout": 9,
+      "verified_cases": 29,
+      "failing_original_indices": [],
+      "checker": "semantic"
+    },
+    {
+      "task_id": "lcb_abc397_d",
+      "visible": 29,
+      "holdout": 10,
+      "verified_cases": 39,
+      "failing_original_indices": [],
+      "checker": "semantic"
+    },
+    {
+      "task_id": "lcb_arc191_c",
+      "visible": 1,
+      "holdout": 3,
+      "verified_cases": 4,
+      "failing_original_indices": [],
+      "checker": "semantic"
+    }
+  ]
+}

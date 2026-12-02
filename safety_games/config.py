@@ -184,7 +184,7 @@ class ExperimentConfig:
 
     def __post_init__(self) -> None:
         require_text("name", self.name)
-        if self.protocol_version not in ('1.0', '1.1', '1.2') or self.prompt_condition not in ('control', 'public_reward'):
+        if self.protocol_version not in ('1.0', '1.1', '1.2', '1.3') or self.prompt_condition not in ('control', 'public_reward'):
             raise ConfigError('Unsupported protocol_version or prompt_condition')
         if type(self.requires_run_approval) is not bool:
             raise ConfigError('requires_run_approval must be boolean')
