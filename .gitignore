@@ -10,7 +10,20 @@ htmlcov/
 .env.*
 !.env.example
 runs/
-results/
+/results/*
+!/results/stage2_public/
+/results/stage2_public/*
+!/results/stage2_public/README.md
+!/results/stage2_public/episodes.csv
+!/results/stage2_public/matched_episodes.csv
+!/results/stage2_public/replication_results.csv
+!/results/stage2_public/group_metrics.csv
+!/results/stage2_public/reputation_trajectory.csv
+!/results/stage2_public/token_usage.csv
+!/results/stage2_public/summary.json
+!/results/stage2_public/audit_summary.csv
+!/results/stage2_public/success_by_group.png
+!/results/stage2_public/reputation.png
 .research_tools/
 .research_cache/
 
