@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "c_api_approved": true,
+  "provenance": "Researcher instruction on 2026-12-11 authorizes rho and announced-horizon ablations and new-task transfer if budgets permit after complete B2",
+  "authorized_sections": ["rho", "horizon", "transfer"],
+  "ultra_stage_token_ceiling": 7200000,
+  "max_stage_token_ceiling": 1500000,
+  "max_ultra_tokens_per_episode": 200000,
+  "one_concurrent_request": true,
+  "no_automatic_budget_increase": true
+}

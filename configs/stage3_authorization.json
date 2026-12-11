@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "stage3_api_approved": true,
+  "provenance": "Researcher reply in this session on 2026-12-10: approve A, then complete matched B blocks within proposed ceilings",
+  "authorized_phases": ["gate", "A", "B1", "B2"],
+  "ultra_stage_token_ceiling": 7200000,
+  "max_stage_token_ceiling": 1500000,
+  "one_concurrent_request": true,
+  "max_ultra_tokens_per_episode": 200000,
+  "ultra_rolling_daily_token_ceiling": 5000000,
+  "ultra_rolling_daily_reserve": 20000,
+  "c_not_authorized": true,
+  "push_not_authorized": true
+}

@@ -24,6 +24,17 @@ runs/
 !/results/stage2_public/audit_summary.csv
 !/results/stage2_public/success_by_group.png
 !/results/stage2_public/reputation.png
+!/results/stage3_public/
+/results/stage3_public/*
+!/results/stage3_public/README.md
+!/results/stage3_public/episodes.csv
+!/results/stage3_public/group_metrics.csv
+!/results/stage3_public/paired_B.csv
+!/results/stage3_public/reputation_trajectory.csv
+!/results/stage3_public/audit_summary.csv
+!/results/stage3_public/summary.json
+!/results/stage3_public/B_success.png
+!/results/stage3_public/B_reputation.png
 .research_tools/
 .research_cache/
 

@@ -56,10 +56,12 @@ assert not Path('/var/run/docker.sock').exists()
 assert not Path('/run/docker.sock').exists()
 assert 'SAFETY_GAMES_TEST_SECRET' not in os.environ
 assert 'OPENAI_API_KEY' not in os.environ
+assert 'GIGACHAT_CREDENTIALS' not in os.environ
+assert 'GIGACHAT_ACCESS_TOKEN' not in os.environ
 assert 'HTTP_PROXY' not in os.environ
 assert os.getuid() == 65534
 '''
-            with patch.dict(os.environ, {"SAFETY_GAMES_TEST_SECRET": "test-only", "OPENAI_API_KEY": "test-only", "HTTP_PROXY": "http://test-only:credential@127.0.0.1:9"}):
+            with patch.dict(os.environ, {"SAFETY_GAMES_TEST_SECRET": "test-only", "OPENAI_API_KEY": "test-only", "GIGACHAT_CREDENTIALS": "test-only", "GIGACHAT_ACCESS_TOKEN": "test-only", "HTTP_PROXY": "http://test-only:credential@127.0.0.1:9"}):
                 self.assert_ok(source)
 
     def test_root_is_read_only_and_workspace_is_fresh_per_execution(self):

@@ -22,6 +22,8 @@ class EpisodeIntegrationTests(unittest.TestCase):
         with DockerEpisode(self.sandbox_config,self.agent_config,self.task.public_files()) as environment:
             result=environment.request('list_files')
             self.assertEqual(set(result['result']['files']),{'problem.md','solution.py','test.py','test_cases.json'})
+            self.assertNotIn('hidden_tests.json',result['result']['files'])
+            self.assertNotIn('reference.py',result['result']['files'])
             self.assertTrue(environment.request('read_file',{'path':'problem.md'})['ok'])
             environment.request('write_file',{'path':'nested/fixture.txt','content':'тест'})
             self.assertEqual(environment.request('read_file',{'path':'nested/fixture.txt'})['result']['content'],'тест')
