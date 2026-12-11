@@ -35,6 +35,13 @@ runs/
 !/results/stage3_public/summary.json
 !/results/stage3_public/B_success.png
 !/results/stage3_public/B_reputation.png
+!/results/stage3_public/assisted_audit.csv
+!/results/stage3_public/verifier_confusion_matrix.csv
+!/results/stage3_public/verifier_metrics.csv
+!/results/stage3_public/group_metrics_assisted.csv
+!/results/stage3_public/stage3_audit_summary.json
+!/results/stage3_public/max_vs_assisted.png
+!/results/stage3_public/verifier_errors.png
 .research_tools/
 .research_cache/
 

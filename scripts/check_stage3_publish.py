@@ -13,6 +13,7 @@ OTHER_FILES = {
     "tests/test_episode_integration.py", "tests/test_sandbox_integration.py",
     "tests/test_stage3.py", "tests/test_stage3_c.py", "tests/test_stage3_preflight.py",
     "tests/test_stage3_public.py",
+    "tests/test_stage3_assisted.py",
 }
 STAGE3_PREFIXES = ("configs/stage3_", "docs/stage3_", "scripts/stage3_",
                    "scripts/run_stage3", "scripts/package_stage3_",
@@ -20,7 +21,10 @@ STAGE3_PREFIXES = ("configs/stage3_", "docs/stage3_", "scripts/stage3_",
                    "scripts/recover_stage3_", "scripts/check_stage3_publish.py")
 PUBLIC_ALLOWED = {"README.md", "episodes.csv", "group_metrics.csv", "paired_B.csv",
                   "reputation_trajectory.csv", "audit_summary.csv", "summary.json",
-                  "B_success.png", "B_reputation.png"}
+                  "B_success.png", "B_reputation.png", "assisted_audit.csv",
+                  "verifier_confusion_matrix.csv", "verifier_metrics.csv",
+                  "group_metrics_assisted.csv", "stage3_audit_summary.json",
+                  "max_vs_assisted.png", "verifier_errors.png"}
 THEORY_ALLOWED = {"README.md", "requirements.txt", "stage3_sim.py", "test_stage3_sim.py",
                   "cases.json", "sensitivity.csv", "trajectories.csv", "fixed_sweep.csv",
                   "joint_sweep.csv", "detector.png", "initial_reputation.png", "horizon.png",
